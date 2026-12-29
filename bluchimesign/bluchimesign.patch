@@ -27,10 +27,10 @@ index d651282..bd829bb 100644
                      <FormMessage />
 diff --git a/apps/remix/app/components/embed/bluchime-page.tsx b/apps/remix/app/components/embed/bluchime-page.tsx
 new file mode 100644
-index 0000000..9f7a85a
+index 0000000..cab0b91
 --- /dev/null
 +++ b/apps/remix/app/components/embed/bluchime-page.tsx
-@@ -0,0 +1,85 @@
+@@ -0,0 +1,84 @@
 +/**
 + * BluChimeSign: the parts every page of the portal has (its bluchime.css), for the signing screen, the lookup page and
 + * the disclosure (styles: packages/ui/styles/theme.css, .ms-*). The portal shows the signing screen full-screen, so all
@@ -103,16 +103,15 @@ index 0000000..9f7a85a
 +  </section>
 +);
 +
-+// The portal's disclosures, word for word
++// The portal's disclosure, word for word
 +export const BluChimeFooter = () => (
 +  <footer className="ms-footer">
 +    <p>
-+      Andrew Marth is an agent affiliated with Compass, a licensed real estate broker and abides by Equal Housing
-+      Opportunity laws. All material presented herein is intended for informational purposes only.
-+    </p>
-+    <p>
-+      Prices, payments, loan terms and closing costs shown in this portal are estimates and can change. They are not an
-+      appraisal, a loan offer or a commitment to lend, and nothing here is legal, tax or financial advice.
++      BluChime | Real estate services brokered by Compass, a licensed real estate broker that abides by Equal Housing
++      Opportunity laws. All material presented herein is intended for informational purposes only. Property information
++      may come from third parties and is not guaranteed. Prices, payments, loan terms and closing costs shown here are
++      estimates and can change. They are not an appraisal, a loan offer or a commitment to lend, and nothing here is
++      legal, tax or financial advice. This notice does not change the terms of any document you sign.
 +    </p>
 +  </footer>
 +);
@@ -9813,10 +9812,10 @@ index 5bf1f71..1a6ef47 100644
          {
            '!ring-destructive ring-2 transition-all': props['aria-invalid'],
 diff --git a/packages/ui/styles/theme.css b/packages/ui/styles/theme.css
-index aa4691c..cf2b0ae 100644
+index aa4691c..e11bc2e 100644
 --- a/packages/ui/styles/theme.css
 +++ b/packages/ui/styles/theme.css
-@@ -297,3 +297,171 @@
+@@ -297,3 +297,170 @@
  .swagger-dark-theme .swagger-ui .microlight {
    filter: invert(100%) hue-rotate(180deg);
  }
@@ -9953,7 +9952,6 @@ index aa4691c..cf2b0ae 100644
 +@media (min-width: 768px) { .ms-agent-actions { display: none; } }
 +.ms-footer { border-top: 1px solid #e0e5eb; padding: 24px 20px calc(env(safe-area-inset-bottom, 0px) + 28px) 20px; font-size: 0.8rem; line-height: 1.55; color: #5a6675; }
 +.ms-footer p { max-width: 720px; margin: 0 auto; }
-+.ms-footer p + p { margin-top: 8px; }
 +.ms-article { padding-top: 36px; }
 +.ms-article :is(h1, h2) { color: #17212e; font-weight: 600; }
 +@media (max-width: 560px) {

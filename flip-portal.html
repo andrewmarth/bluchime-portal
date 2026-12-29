@@ -42,7 +42,10 @@
         .panel-close { display: none; }
         .map-note { margin: 10px 20px 0 20px; padding: 10px 12px; border-radius: var(--r); background: var(--bg); font-size: 0.85rem; color: var(--muted); }
         .map-note:empty { display: none; }
-        .prop-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; padding: 8px 12px 16px 12px; }
+        /* The list scrolls, with the disclosure at its end */
+        .prop-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; }
+        .prop-list { flex: 1 0 auto; list-style: none; padding: 8px 12px 16px 12px; }
+        .prop-scroll footer { padding: 16px 20px 20px 20px; }
         .prop-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 10px; border: none; border-bottom: 1px solid var(--line); border-radius: var(--r); background: none; color: var(--ink); font-family: inherit; text-align: left; cursor: pointer; transition: background-color 0.15s ease; }
         .prop-list li:last-child .prop-item { border-bottom: none; }
         @media (hover: hover) { .prop-item:hover { background: var(--bg); } }
@@ -225,7 +228,12 @@
                 </button>
             </div>
             <p class="map-note" id="map-note"></p>
-            <ul class="prop-list" id="prop-list"></ul>
+            <div class="prop-scroll">
+                <ul class="prop-list" id="prop-list"></ul>
+                <footer>
+                    <p>BluChime | Real estate services brokered by Compass, a licensed real estate broker that abides by Equal Housing Opportunity laws. All material presented herein is intended for informational purposes only. Property information may come from third parties and is not guaranteed. Prices, payments, loan terms and closing costs shown here are estimates and can change. They are not an appraisal, a loan offer or a commitment to lend, and nothing here is legal, tax or financial advice. This notice does not change the terms of any document you sign.</p>
+                </footer>
+            </div>
             <div class="panel-agent">
                 <div class="agent">
                     <img src="/images/andrew-marth.webp" alt="" width="56" height="56">
