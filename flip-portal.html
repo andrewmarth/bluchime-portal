@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <!-- A fullscreen map: pinching zooms the map, never the page -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Wholesale Properties | BluChime</title>
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#224d84">
+    <!-- Installable app: manifest, icons, iPhone home-screen settings and the service worker -->
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="BluChime">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});</script>
+    <script src="/app-gate.js"></script>
+    <script type="module" src="/inputs.js"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400..700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/bluchime.css">
+    <style>
+        /* --- Flip portal: fullscreen map, no page scrolling --- */
+        body.flip-page { height: 100dvh; overflow: hidden; overscroll-behavior: none; display: flex; flex-direction: column; background: var(--pale); }
+        .top-bar { position: relative; z-index: 45; flex: none; }
+        .top-bar-in { max-width: none; }
+        .flip-menu-btn { display: none; }
+        .flip-body { position: relative; flex: 1 1 auto; min-height: 0; display: flex; }
+        .map-wrap { touch-action: none; position: relative; flex: 1 1 auto; min-width: 0; background: var(--pale); }
+        #map { position: absolute; inset: 0; }
+        .map-message { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; font-weight: 500; color: var(--muted); }
+        /* Properties list: always open on the right on desktop */
+        .prop-panel { flex: 0 0 380px; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); background: var(--white); }
+        .panel-head { flex: 0 0 auto; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px 12px 20px; border-bottom: 1px solid var(--line); }
+        .panel-head h2 { font-size: 1.35rem; line-height: 1.15; }
+        .panel-count { margin-top: 2px; font-size: 0.85rem; font-weight: 500; color: var(--muted); }
+        .panel-close { display: none; }
+        .map-note { margin: 10px 20px 0 20px; padding: 10px 12px; border-radius: var(--r); background: var(--bg); font-size: 0.85rem; color: var(--muted); }
+        .map-note:empty { display: none; }
+        .prop-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; padding: 8px 12px 16px 12px; }
+        .prop-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 10px; border: none; border-bottom: 1px solid var(--line); border-radius: var(--r); background: none; color: var(--ink); font-family: inherit; text-align: left; cursor: pointer; transition: background-color 0.15s ease; }
+        .prop-list li:last-child .prop-item { border-bottom: none; }
+        @media (hover: hover) { .prop-item:hover { background: var(--bg); } }
+        .prop-item.is-active { background: var(--pale); box-shadow: inset 3px 0 0 var(--accent); }
+        .prop-cover { position: relative; flex: 0 0 auto; width: 76px; height: 76px; border-radius: var(--r); overflow: hidden; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.5) 50%, transparent 70%) var(--pale); background-size: 250% 100%; animation: photoShine 1.3s linear infinite; }
+        .prop-cover img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.25s ease; }
+        .prop-cover.is-loaded { animation: none; }
+        .prop-cover.is-loaded img { opacity: 1; }
+        .prop-cover.is-empty { display: flex; align-items: center; justify-content: center; animation: none; background: var(--bg); border: 1px dashed var(--line-strong); color: var(--accent-text); }
+        .prop-cover.is-empty img { display: none; }
+        .prop-cover.is-empty svg { width: 26px; height: 26px; opacity: 0.45; }
+        .prop-item-body { flex: 1 1 auto; min-width: 0; }
+        @media (prefers-reduced-motion: reduce) { .prop-cover { animation: none; } }
+        .prop-item-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+        .prop-item-price { font-size: 1.15rem; font-weight: 600; color: var(--accent-text); }
+        .prop-item-price.is-unknown { font-family: inherit; font-size: 0.95rem; font-style: italic; color: var(--ink); }
+        .prop-item-date { flex: 0 0 auto; font-size: 0.78rem; font-weight: 500; color: var(--muted); }
+        .prop-item-address { display: block; margin-top: 2px; font-weight: 500; overflow-wrap: anywhere; }
+        /* City, state and zip on their own line under the street */
+        .address-place { display: block; }
+        .prop-item-address .address-place { font-weight: normal; font-size: 0.88rem; color: var(--muted); }
+        .sheet-head h2 .address-place { margin-top: 2px; font-size: 1rem; font-weight: 600; color: var(--muted); }
+        .prop-item-meta { display: block; margin-top: 2px; font-size: 0.85rem; color: var(--muted); }
+        .prop-empty { padding: 24px 12px; text-align: center; color: var(--muted); }
+        /* Your Agent, under the list: always in view, only the list scrolls */
+        .panel-agent { flex: none; padding: 14px 20px calc(env(safe-area-inset-bottom, 0px) + 14px) 20px; border-top: 1px solid var(--line); background: var(--bg); }
+        .panel-agent .agent { gap: 14px; }
+        .panel-agent .agent img { width: 56px; height: 56px; }
+        .panel-agent .agent-label { font-size: 0.85rem; color: var(--muted); }
+        .panel-agent .agent-name { font-size: 1.05rem; line-height: 1.25; }
+        .panel-agent .agent-actions { margin-top: 12px; }
+        .panel-agent .btn { min-height: 44px; }
+        .panel-scrim { display: none; }
+        /* Mobile: the list lives in the menu */
+        @media (max-width: 899px) {
+            .flip-menu-btn { display: inline-flex; }
+            .prop-panel { position: absolute; top: 0; right: 0; bottom: 0; z-index: 40; width: min(380px, 90vw); border-left: 1px solid var(--line); transform: translateX(105%); visibility: hidden; }
+            .prop-panel.is-open { transform: none; visibility: visible; }
+            .panel-close { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 36px; height: 36px; padding: 0; border: none; border-radius: 50%; background: var(--pale); color: var(--ink); cursor: pointer; }
+            .panel-close svg { width: 17px; height: 17px; }
+            .panel-scrim { display: block; position: absolute; inset: 0; z-index: 39; background: rgba(23, 33, 46, 0.65); opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
+            .panel-scrim.is-open { pointer-events: auto; }
+        }
+        @media (prefers-reduced-motion: reduce) { .prop-panel, .panel-scrim { transition: none; } }
+        body.no-access > *:not(.no-access-message):not(.page-loader):not(script) { display: none !important; }
+        .no-access-message { margin: auto; padding: 24px; text-align: center; font-size: 1.1rem; font-weight: 500; color: var(--ink); }
+        /* Price pins: a blue pill (dark when open) with a point at the bottom, sitting on the property */
+        .pin-layer { position: absolute; left: 0; top: 0; }
+        /* Placed by the script with transforms (cheap to move every frame while zooming) */
+        .price-pin { position: absolute; left: 0; top: 0; will-change: transform; touch-action: none; padding: 5px 10px; border: 2px solid var(--white); border-radius: 999px; background: var(--accent); color: var(--white); font-size: 0.85rem; font-weight: 600; line-height: 1.1; white-space: nowrap; cursor: pointer; box-shadow: 0 2px 5px rgba(23, 33, 46, 0.35); transition: background-color 0.15s ease; }
+        .price-pin::after { content: ''; position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); border: 6px solid transparent; border-top-color: var(--accent); border-bottom: 0; transition: border-color 0.15s ease; }
+        .price-pin:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+        .price-pin.is-active { background: var(--ink); z-index: 2; }
+        .price-pin.is-active::after { border-top-color: var(--ink); }
+        @media (hover: hover) {
+            .price-pin:not(.is-active):hover { background: var(--accent-dark); }
+            .price-pin:not(.is-active):hover::after { border-top-color: var(--accent-dark); }
+        }
+        /* Swipe-up property details */
+        .prop-sheet { position: fixed; left: 50%; bottom: 0; z-index: 50; width: min(560px, 100%); max-height: 85vh; overflow-y: auto; overscroll-behavior: contain; padding: 10px 24px calc(env(safe-area-inset-bottom, 0px) + 22px) 24px; border: 1px solid var(--line-strong); border-bottom: none; border-radius: 16px 16px 0 0; background: var(--white); box-shadow: 0 -8px 30px rgba(23, 33, 46, 0.25); transform: translate(-50%, 110%); visibility: hidden; scrollbar-width: none; -ms-overflow-style: none; }
+        .prop-sheet.is-open { transform: translate(-50%, 0); visibility: visible; }
+        /* Still scrolls when it's tall, just without a visible scroll bar */
+        .prop-sheet::-webkit-scrollbar { display: none; }
+        @media (min-width: 900px) { .prop-sheet { left: calc((100% - 380px) / 2); width: min(560px, calc(100% - 420px)); } }
+        .prop-sheet.is-dragging { transition: none; }
+        .sheet-grab { display: flex; justify-content: center; padding: 4px 0 12px 0; cursor: grab; touch-action: none; }
+        .sheet-grab span { width: 44px; height: 5px; border-radius: 999px; background: var(--line); }
+        .sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; touch-action: none; }
+        .sheet-head h2 { font-size: 1.5rem; line-height: 1.15; margin: 2px 0 4px 0; }
+        .sheet-price { font-size: 1.6rem; font-weight: 600; color: var(--accent-text); margin-bottom: 10px; }
+        .sheet-close { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0; border: none; border-radius: 50%; background: var(--pale); color: var(--ink); cursor: pointer; }
+        .sheet-close svg { width: 18px; height: 18px; }
+        /* Pictures: a strip that scrolls sideways, one picture per stop */
+        .sheet-photos { position: relative; margin: 0 -24px 14px -24px; }
+        .photo-strip { display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding: 0 24px; padding: 0 24px; scrollbar-width: none; }
+        .photo-strip::-webkit-scrollbar { display: none; }
+        .photo-slide { position: relative; flex: 0 0 calc(100% - 36px); height: 240px; border-radius: var(--r); overflow: hidden; background: var(--pale); scroll-snap-align: start; }
+        .photo-slide:only-child { flex-basis: 100%; }
+        .photo-slide img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.25s ease; }
+        .photo-slide img.is-loaded { opacity: 1; }
+        .photo-slide::before { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%) var(--pale); background-size: 250% 100%; animation: photoShine 1.3s linear infinite; }
+        .photo-slide.is-loaded::before { display: none; }
+        .photo-slide.is-failed::before { animation: none; background: var(--pale); }
+        .photo-slide.is-failed::after { content: 'Picture unavailable'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 500; opacity: 0.6; }
+        .photo-slide.is-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; flex-basis: 100%; border: 1px dashed var(--line-strong); background: var(--bg); color: var(--accent-text); font-weight: 500; text-align: center; scroll-snap-align: none; }
+        .photo-slide.is-empty::before { display: none; }
+        .photo-slide.is-empty svg { width: 34px; height: 34px; opacity: 0.55; }
+        .photo-slide.is-empty span { font-size: 0.95rem; color: var(--muted); }
+        @keyframes photoShine { from { background-position: 125% 0; } to { background-position: -125% 0; } }
+        .photo-count { position: absolute; right: 34px; bottom: 10px; z-index: 1; padding: 3px 9px; border-radius: 999px; background: rgba(23, 33, 46, 0.65); color: var(--white); font-size: 0.78rem; font-weight: 500; pointer-events: none; }
+        .photo-count:empty { display: none; }
+        .photo-nav { position: absolute; top: 50%; z-index: 1; display: none; align-items: center; justify-content: center; width: 36px; height: 36px; margin-top: -18px; padding: 0; border: none; border-radius: 50%; background: rgba(255, 255, 255, 0.92); color: var(--ink); box-shadow: 0 2px 8px rgba(23, 33, 46, 0.25); cursor: pointer; }
+        .photo-nav svg { width: 18px; height: 18px; }
+        .photo-nav.is-prev { left: 32px; }
+        .photo-nav.is-next { right: 32px; }
+        @media (hover: hover) { .sheet-photos.has-many:hover .photo-nav { display: inline-flex; } }
+        .photo-nav[disabled] { opacity: 0; pointer-events: none; }
+        @media (max-width: 600px) {
+            .sheet-photos { margin-left: -20px; margin-right: -20px; }
+            .photo-strip { padding: 0 20px; scroll-padding: 0 20px; }
+            .photo-slide { height: 210px; }
+            .photo-count { right: 30px; }
+        }
+        @media (prefers-reduced-motion: reduce) { .photo-slide::before { animation: none; } }
+        .photo-slide[data-id] { cursor: zoom-in; }
+        /* Fullscreen pictures */
+        .lightbox { position: fixed; inset: 0; z-index: 100; background: #0b1017; }
+        .lb-strip { display: flex; height: 100%; overflow-x: auto; overscroll-behavior: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+        .lb-strip::-webkit-scrollbar { display: none; }
+        .lb-slide { position: relative; flex: 0 0 100%; height: 100%; display: flex; align-items: center; justify-content: center; padding: calc(env(safe-area-inset-top, 0px) + 64px) 16px calc(env(safe-area-inset-bottom, 0px) + 56px) 16px; scroll-snap-align: center; scroll-snap-stop: always; }
+        .lb-slide img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; opacity: 0; transition: opacity 0.2s ease; }
+        .lb-slide img.is-loaded { opacity: 1; }
+        .lb-slide.is-waiting::before { content: ''; position: absolute; width: 34px; height: 34px; border: 3px solid rgba(255, 255, 255, 0.25); border-top-color: var(--white); border-radius: 50%; animation: lbSpin 0.8s linear infinite; }
+        .lb-slide.is-failed::before { content: 'Picture unavailable'; color: var(--white); opacity: 0.7; font-weight: 500; }
+        @keyframes lbSpin { to { transform: rotate(360deg); } }
+        .lb-close { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 14px); right: 14px; display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; padding: 0; border: none; border-radius: 50%; background: rgba(255, 255, 255, 0.14); color: var(--white); cursor: pointer; }
+        .lb-close svg { width: 20px; height: 20px; }
+        .lb-count { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 24px); left: 50%; transform: translateX(-50%); color: var(--white); font-size: 0.9rem; font-weight: 500; pointer-events: none; }
+        .lb-nav { position: absolute; top: 50%; display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; margin-top: -24px; padding: 0; border: none; border-radius: 50%; background: rgba(255, 255, 255, 0.14); color: var(--white); cursor: pointer; }
+        .lb-nav svg { width: 24px; height: 24px; }
+        .lb-nav.is-prev { left: 18px; }
+        .lb-nav.is-next { right: 18px; }
+        .lb-nav[disabled] { opacity: 0; pointer-events: none; }
+        @media (hover: hover) { .lb-close:hover, .lb-nav:hover { background: rgba(255, 255, 255, 0.26); } }
+        @media (hover: none), (max-width: 600px) { .lb-nav { display: none; } }
+        @media (prefers-reduced-motion: reduce) { .lb-slide.is-waiting::before { animation: none; } }
+        .prop-details { list-style: none; }
+        .sheet-admin { margin-top: 38px; }
+        .sheet-flip { width: 100%; margin-top: 16px; }
+        .send-list { list-style: none; }
+        .send-list li { display: flex; justify-content: space-between; gap: 14px; padding: 10px 0; }
+        .send-list li + li { border-top: 1px solid var(--line); }
+        .send-who, .send-what { display: flex; flex-direction: column; min-width: 0; }
+        .send-what { flex: 0 0 auto; align-items: flex-end; text-align: right; }
+        .send-main { font-weight: 500; overflow-wrap: anywhere; }
+        .send-sub { font-size: 0.85rem; overflow-wrap: anywhere; color: var(--muted); }
+        .send-main.is-unknown { font-weight: normal; font-style: italic; color: var(--muted); }
+        .prop-details li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 2px; border-bottom: 1px solid var(--line); }
+        .prop-details li:last-child { border-bottom: none; }
+        .prop-details .k { font-weight: 500; flex: 0 0 auto; color: var(--muted); }
+        .prop-details .v { font-weight: 500; text-align: right; overflow-wrap: anywhere; }
+        .prop-details .v.is-unknown { font-weight: normal; font-style: italic; color: var(--muted); }
+        @media (max-width: 600px) { .prop-sheet { padding-left: 20px; padding-right: 20px; } }
+        @media (prefers-reduced-motion: reduce) { .prop-sheet { transition: none; } }
+    </style>
+</head>
+<body class="is-checking flip-page">
+    <div class="page-loader" role="status">
+        <span class="loader-badge" aria-hidden="true"><svg class="loader-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg></span>
+        <span class="sr-only">Loading</span>
+        <span class="page-loader-text" aria-hidden="true">Nailing the boards...</span>
+        <span class="loader-bar" aria-hidden="true"></span>
+    </div>
+    <script src="/loader.js"></script>
+
+    <header class="top-bar">
+        <div class="top-bar-in">
+            <a href="/" aria-label="BluChime, brokered by Compass"><img src="/images/bluchime-combined-white.svg" alt="" width="157" height="42"></a>
+            <div class="top-actions">
+                <a href="/" class="bar-btn icon-only" aria-label="Back" title="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></a>
+                <button type="button" class="bar-btn icon-only flip-menu-btn" id="menu-btn" aria-label="Show the property list" aria-expanded="false" aria-controls="prop-panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg></button>
+            </div>
+        </div>
+    </header>
+
+    <div class="flip-body">
+        <div class="map-wrap">
+            <div id="map" aria-label="Map of wholesale properties"></div>
+            <p class="map-message" id="map-message">Loading the map...</p>
+        </div>
+        <div class="panel-scrim" id="panel-scrim"></div>
+        <aside class="prop-panel" id="prop-panel" aria-labelledby="panel-title">
+            <div class="panel-head">
+                <div>
+                    <h2 id="panel-title">Wholesale Properties</h2>
+                    <p class="panel-count" id="map-count"></p>
+                </div>
+                <button type="button" class="panel-close" id="panel-close" aria-label="Close the property list">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+            <p class="map-note" id="map-note"></p>
+            <ul class="prop-list" id="prop-list"></ul>
+            <div class="panel-agent">
+                <div class="agent">
+                    <img src="/images/andrew-marth.webp" alt="" width="56" height="56">
+                    <div>
+                        <p class="agent-label">Your Agent</p>
+                        <p class="agent-name">Andrew Marth</p>
+                        <p class="agent-phone">480.652.1330</p>
+                    </div>
+                </div>
+                <div class="agent-actions">
+            <a class="btn" href="tel:4806521330" aria-label="Call 480.652.1330"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>Call</a>
+            <a class="btn" href="sms:4806521330" aria-label="Text 480.652.1330"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Text</a>
+        </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Fullscreen pictures -->
+    <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Pictures" hidden>
+        <div class="lb-strip" id="lb-strip"></div>
+        <span class="lb-count" id="lb-count"></span>
+        <button type="button" class="lb-close" id="lb-close" aria-label="Close pictures">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+        <button type="button" class="lb-nav is-prev" data-lb-step="-1" aria-label="Previous picture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+        <button type="button" class="lb-nav is-next" data-lb-step="1" aria-label="Next picture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+    </div>
+
+    <!-- Swipe-up details for the tapped pin -->
+    <section class="prop-sheet" id="prop-sheet" role="dialog" aria-labelledby="sheet-title" aria-hidden="true">
+        <div class="sheet-grab" aria-hidden="true"><span></span></div>
+        <div class="sheet-head">
+            <div>
+                <h2 id="sheet-title"></h2>
+            </div>
+            <button type="button" class="sheet-close" id="sheet-close" aria-label="Close">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
+        </div>
+        <p class="sheet-price" id="sheet-price"></p>
+        <div class="sheet-photos" id="sheet-photos" hidden>
+            <div class="photo-strip" id="photo-strip" aria-label="Pictures"></div>
+            <span class="photo-count" id="photo-count"></span>
+            <button type="button" class="photo-nav is-prev" data-photo-step="-1" aria-label="Previous picture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+            <button type="button" class="photo-nav is-next" data-photo-step="1" aria-label="Next picture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+        </div>
+        <ul class="prop-details" id="sheet-details"></ul>
+        <!-- New Property with this deal's address and price filled in -->
+        <button type="button" class="btn sheet-flip" id="sheet-flip" hidden>Start A Flip</button>
+        <!-- Agents only: every time this property was sent -->
+        <div class="main-card agent-card sheet-admin" id="sheet-admin" hidden>
+            <h2>Sent By</h2>
+            <span class="card-tag">Agent</span>
+            <ul class="send-list" id="send-list"></ul>
+        </div>
+    </section>
+
+    <script type="module">
+        import { firebaseConfig, isConfigured, PORTAL_API_URL, FIREBASE_SDK } from '/firebase-config.js';
+
+        // Same browser key as the New Property address search
+        const GOOGLE_MAPS_API_KEY = 'AIzaSyB_huoPCD9Jls7QigYuoJdW7ut9rOuQgwM';
+        const mapEl = document.getElementById('map');
+        const messageEl = document.getElementById('map-message');
+        const noteEl = document.getElementById('map-note');
+        const countEl = document.getElementById('map-count');
+        const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+
+        // Pin labels: "$195k" under a million, "$1.25m" from a million up (always two decimals)
+        function shortPrice(price) {
+            if (price === null || price === undefined || !isFinite(price)) return 'Unknown';
+            const k = Math.round(price / 1000);
+            if (price < 1000000 && k < 1000) return '$' + k + 'k';
+            return '$' + (price / 1000000).toFixed(2) + 'm';
+        }
+        const known = v => String(v == null ? '' : v).trim();
+        // Square feet with commas when it's a plain number ("1450" -> "1,450")
+        const sqftText = v => { const t = known(v); const n = Number(t.replace(/,/g, '')); return t && isFinite(n) ? n.toLocaleString('en-US') : t; };
+
+        // Dates look like "10/23/2026"
+        function dateOf(value) {
+            const m = known(value).match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+            if (m) return new Date(m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]), m[1] - 1, m[2]);
+            const t = Date.parse(known(value));
+            return isNaN(t) ? null : new Date(t);
+        }
+
+        // "123 Main St #4, Mesa, AZ 85201" as two lines: the street, then the city, state and zip
+        function addressLines(address) {
+            const parts = known(address).split(', ');
+            if (parts.length < 2) return [parts[0] || '', ''];
+            const keep = parts.length >= 3 ? 2 : 1;
+            return [parts.slice(0, -keep).join(', '), parts.slice(-keep).join(', ')];
+        }
+        const addressHtml = address => {
+            const [street, place] = addressLines(address);
+            if (!street && !place) return 'Unknown';
+            return escapeHtml(street) + (place ? '<span class="address-place">' + escapeHtml(place) + '</span>' : '');
+        };
+
+        // Accounts without FLIPPER (the server decides) get a blank page with just this line
+        function showNoAccess() {
+            const note = document.createElement('p');
+            note.className = 'no-access-message';
+            note.textContent = 'You do not have access to this page.';
+            document.body.append(note);
+            document.body.classList.add('no-access');
+        }
+
+        function showMessage(text) {
+            messageEl.textContent = text;
+            messageEl.hidden = false;
+        }
+
+        // --- Google Maps (loaded once) ---
+        function loadMaps() {
+            return new Promise((resolve, reject) => {
+                if (window.google && google.maps && google.maps.importLibrary) { resolve(); return; }
+                window.__flipMapsReady = () => resolve();
+                const script = document.createElement('script');
+                script.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(GOOGLE_MAPS_API_KEY) + '&loading=async&v=weekly&callback=__flipMapsReady';
+                script.async = true;
+                script.onerror = () => reject(new Error('maps_failed'));
+                document.head.append(script);
+            });
+        }
+
+        let currentUser = null;
+        async function api(payload) {
+            const idToken = await currentUser.getIdToken();
+            return fetch(PORTAL_API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({ idToken, ...payload }),
+            }).then(r => r.json());
+        }
+
+        // --- Pictures ---
+        const photosEl = document.getElementById('sheet-photos');
+        const stripEl = document.getElementById('photo-strip');
+        const photoCountEl = document.getElementById('photo-count');
+        const photoLists = {};   // row -> promise of [{ id }]
+        const photoData = {};    // id -> promise of a data URL
+        let photoToken = 0;
+        let photoObserver = null;
+        const listPhotos = row => photoLists[row] || (photoLists[row] = api({ action: 'wholesalePhotos', row })
+            .then(j => { if (!j.ok) throw new Error(j.error); return j.photos || []; })
+            .catch(err => { delete photoLists[row]; throw err; }));
+        const photoUrl = (row, id) => photoData[id] || (photoData[id] = api({ action: 'wholesalePhoto', row, id })
+            .then(j => { if (!j.ok) throw new Error(j.error); return 'data:' + j.type + ';base64,' + j.data; })
+            .catch(err => { delete photoData[id]; throw err; }));
+        function loadSlide(slide) {
+            if (!slide.loading) {
+                slide.loading = photoUrl(slide.dataset.row, slide.dataset.id).then(url => {
+                    const img = slide.querySelector('img');
+                    img.onload = () => { img.classList.add('is-loaded'); slide.classList.add('is-loaded'); };
+                    img.src = url;
+                }).catch(err => { console.error(err); slide.classList.add('is-failed'); });
+            }
+            return slide.loading;
+        }
+        // The rest of an open property's pictures, in order, two at a time (stops when another property opens)
+        function preloadSlides(token) {
+            const slides = [...stripEl.children].filter(el => el.dataset.id);
+            let next = 0;
+            const worker = async () => {
+                while (token === photoToken && next < slides.length) await loadSlide(slides[next++]);
+            };
+            worker();
+            worker();
+        }
+        function updatePhotoCount() {
+            const slides = stripEl.children;
+            if (slides.length < 2) { photoCountEl.textContent = ''; return; }
+            const index = Math.round(stripEl.scrollLeft / (slides[0].offsetWidth + 8));
+            photoCountEl.textContent = Math.min(index + 1, slides.length) + ' / ' + slides.length;
+            photosEl.querySelector('.is-prev').disabled = index <= 0;
+            photosEl.querySelector('.is-next').disabled = index >= slides.length - 1;
+        }
+        stripEl.addEventListener('scroll', updatePhotoCount, { passive: true });
+        photosEl.querySelectorAll('[data-photo-step]').forEach(btn => btn.addEventListener('click', () => {
+            const first = stripEl.children[0];
+            if (first) stripEl.scrollBy({ left: Number(btn.dataset.photoStep) * (first.offsetWidth + 8), behavior: 'smooth' });
+        }));
+        const PHOTO_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>';
+        function showNoPhotos() {
+            stripEl.innerHTML = '<div class="photo-slide is-empty">' + PHOTO_ICON + '<span>Photos not yet available.</span></div>';
+            photosEl.classList.remove('has-many');
+            photoCountEl.textContent = '';
+        }
+        async function showPhotos(p) {
+            const token = ++photoToken;
+            if (photoObserver) photoObserver.disconnect();
+            stripEl.innerHTML = '';
+            stripEl.scrollLeft = 0;
+            photoCountEl.textContent = '';
+            photosEl.classList.remove('has-many');
+            photosEl.hidden = false;
+            if (!p.photos) { showNoPhotos(); return; }
+            // A placeholder while the list loads
+            photosEl.hidden = false;
+            stripEl.innerHTML = '<div class="photo-slide"></div>';
+            let photos;
+            try { photos = await listPhotos(p.row); } catch (err) { console.error(err); photos = []; }
+            if (token !== photoToken) return;
+            if (!photos.length) { showNoPhotos(); return; }
+            stripEl.innerHTML = photos.map((ph, i) => '<div class="photo-slide" data-row="' + p.row + '" data-id="' + escapeHtml(ph.id) + '" role="button" tabindex="0" aria-label="Open picture ' + (i + 1) + ' fullscreen">'
+                + '<img alt="Picture ' + (i + 1) + ' of ' + photos.length + '" decoding="async"></div>').join('');
+            photosEl.classList.toggle('has-many', photos.length > 1);
+            // Each picture loads as it scrolls into view, along with the one after it
+            photoObserver = new IntersectionObserver(entries => entries.forEach(entry => {
+                if (!entry.isIntersecting) return;
+                loadSlide(entry.target);
+                if (entry.target.nextElementSibling) loadSlide(entry.target.nextElementSibling);
+            }), { root: stripEl, threshold: 0.1 });
+            [...stripEl.children].forEach(slide => photoObserver.observe(slide));
+            updatePhotoCount();
+            preloadSlides(token);
+        }
+
+        // --- Fullscreen pictures ---
+        const lightbox = document.getElementById('lightbox');
+        const lbStrip = document.getElementById('lb-strip');
+        const lbCount = document.getElementById('lb-count');
+        let lbOpener = null;
+        const lbIndex = () => Math.round(lbStrip.scrollLeft / Math.max(1, lbStrip.clientWidth));
+        function updateLbCount() {
+            const total = lbStrip.children.length;
+            const index = Math.min(lbIndex(), total - 1);
+            lbCount.textContent = total > 1 ? (index + 1) + ' / ' + total : '';
+            lightbox.querySelector('.is-prev').disabled = index <= 0;
+            lightbox.querySelector('.is-next').disabled = index >= total - 1;
+        }
+        function openLightbox(startIndex, opener) {
+            const slides = [...stripEl.children].filter(el => el.dataset.id);
+            if (!slides.length) return;
+            lbOpener = opener || null;
+            lbStrip.innerHTML = slides.map((sl, i) => '<div class="lb-slide is-waiting"><img alt="Picture ' + (i + 1) + ' of ' + slides.length + '"></div>').join('');
+            // The same pictures the swipe-up loaded (still-loading ones fill in when they arrive)
+            slides.forEach((sl, i) => {
+                const target = lbStrip.children[i];
+                const show = () => {
+                    const src = sl.querySelector('img').src;
+                    if (!src) { target.classList.remove('is-waiting'); target.classList.add('is-failed'); return; }
+                    const img = target.querySelector('img');
+                    img.onload = () => { img.classList.add('is-loaded'); target.classList.remove('is-waiting'); };
+                    img.src = src;
+                };
+                loadSlide(sl).then(show);
+            });
+            lightbox.hidden = false;
+            requestAnimationFrame(() => {
+                lbStrip.scrollTo({ left: startIndex * lbStrip.clientWidth, behavior: 'instant' });
+                updateLbCount();
+                document.getElementById('lb-close').focus({ preventScroll: true });
+            });
+        }
+        function closeLightbox() {
+            const index = lbIndex();
+            lightbox.hidden = true;
+            lbStrip.innerHTML = '';
+            // The swipe-up's strip follows to the picture that was last open
+            const first = stripEl.children[0];
+            if (first) stripEl.scrollTo({ left: index * (first.offsetWidth + 8), behavior: 'instant' });
+            if (lbOpener) lbOpener.focus({ preventScroll: true });
+        }
+        lbStrip.addEventListener('scroll', updateLbCount, { passive: true });
+        document.getElementById('lb-close').addEventListener('click', closeLightbox);
+        lightbox.querySelectorAll('[data-lb-step]').forEach(btn => btn.addEventListener('click', () => {
+            lbStrip.scrollBy({ left: Number(btn.dataset.lbStep) * lbStrip.clientWidth, behavior: 'smooth' });
+        }));
+        // Tapping the dark area around a picture closes it
+        lbStrip.addEventListener('click', e => { if (e.target.classList.contains('lb-slide')) closeLightbox(); });
+        // While it's open, the keyboard belongs to it
+        window.addEventListener('keydown', e => {
+            if (lightbox.hidden) return;
+            if (e.key === 'Escape') closeLightbox();
+            else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') lbStrip.scrollBy({ left: (e.key === 'ArrowRight' ? 1 : -1) * lbStrip.clientWidth, behavior: 'smooth' });
+            else return;
+            e.preventDefault();
+            e.stopPropagation();
+        }, true);
+        stripEl.addEventListener('click', e => {
+            const slide = e.target.closest('.photo-slide[data-id]');
+            if (!slide) return;
+            const slides = [...stripEl.children].filter(el => el.dataset.id);
+            openLightbox(slides.indexOf(slide), slide);
+        });
+
+        // --- Swipe-up details ---
+        const sheet = document.getElementById('prop-sheet');
+        let activePin = null;
+
+        // Start A Flip: New Property for this deal (a flipper: for themselves; an admin: picks the flipper first)
+        let sheetProperty = null;
+        let flipData = null;
+        const flipBtn = document.getElementById('sheet-flip');
+        async function loadFlipData() {
+            const data = await api({ action: 'myPages' });
+            if (!data.ok) return;
+            flipData = data;
+            flipBtn.hidden = !(data.flippers ? data.flippers.length : data.me.flipper);
+        }
+        flipBtn.addEventListener('click', async () => {
+            const p = sheetProperty;
+            if (!p || !flipData) return;
+            const { openNewProperty } = await import('/new-property.js');
+            const num = v => { const n = Number(String(v ?? '').replace(/[^0-9.]/g, '')); return n > 0 ? n : ''; };
+            openNewProperty({ pageType: 'Flip', api, prefill: { address: p.parts, price: num(p.price), facts: { beds: num(p.bed), baths: num(p.bath), sqft: num(p.sqft) } },
+                ...(flipData.flippers ? { clients: flipData.flippers } : { missing: (flipData.notReady[flipData.me.id] || {}).FLIPPER }) });
+        });
+        function openSheet(p, pin) {
+            if (activePin) activePin.classList.remove('is-active');
+            activePin = pin;
+            if (pin) pin.classList.add('is-active');
+            document.querySelectorAll('.prop-item.is-active').forEach(el => el.classList.remove('is-active'));
+            const item = document.querySelector('.prop-item[data-row="' + p.row + '"]');
+            if (item) item.classList.add('is-active');
+            const row = (label, value, html) => {
+                const v = known(value);
+                return '<li><span class="k">' + label + '</span><span class="v' + (v ? '' : ' is-unknown') + '">' + (v && html ? html : escapeHtml(v || 'Unknown')) + '</span></li>';
+            };
+            const price = p.price === null || p.price === undefined ? '' : dollars.format(p.price);
+            document.getElementById('sheet-title').innerHTML = addressHtml(p.address);
+            document.getElementById('sheet-price').textContent = price || 'Price Unknown';
+            showPhotos(p);
+            // "3 bd • 2 ba • 1,500 sqft" (only the parts it has; Unknown when it has none)
+            const size = [known(p.bed) && known(p.bed) + ' bd', known(p.bath) && known(p.bath) + ' ba', known(p.sqft) && sqftText(p.sqft) + ' sqft'].filter(Boolean).join(' • ');
+            document.getElementById('sheet-details').innerHTML = row('Price', price) + row('Size', size) + row('Property Type', p.type);
+            renderSends(p);
+            sheetProperty = p;
+            sheet.scrollTop = 0;
+            sheet.style.transform = '';
+            sheet.classList.add('is-open');
+            sheet.setAttribute('aria-hidden', 'false');
+        }
+        stripEl.addEventListener('keydown', e => {
+            const slide = e.target.closest('.photo-slide[data-id]');
+            if (!slide || (e.key !== 'Enter' && e.key !== ' ')) return;
+            e.preventDefault();
+            slide.click();
+        });
+        // Admins: who sent this property and when, newest first (their price, before markup). Only admins get this data.
+        function renderSends(p) {
+            const box = document.getElementById('sheet-admin');
+            if (!Array.isArray(p.sends)) { box.hidden = true; return; }
+            const part = (v, cls, fallback) => '<span class="' + cls + (known(v) ? '' : ' is-unknown') + '">' + escapeHtml(known(v) || fallback) + '</span>';
+            document.getElementById('send-list').innerHTML = p.sends.map(x => {
+                const when = dateOf(x.date);
+                const date = when ? when.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+                const price = x.price === null || x.price === undefined ? '' : dollars.format(x.price);
+                return '<li><span class="send-who">' + part(x.company, 'send-main', 'Unknown') + part(x.individual, 'send-sub', 'Unknown') + '</span>'
+                    + '<span class="send-what">' + part(price, 'send-main', 'Unknown') + part(date, 'send-sub', 'Unknown') + '</span></li>';
+            }).join('');
+            box.hidden = false;
+        }
+        function closeSheet() {
+            if (!lightbox.hidden) closeLightbox();
+            photoToken++;
+            if (photoObserver) photoObserver.disconnect();
+            sheet.classList.remove('is-open');
+            sheet.style.transform = '';
+            sheet.setAttribute('aria-hidden', 'true');
+            if (activePin) { activePin.classList.remove('is-active'); activePin.focus({ preventScroll: true }); }
+            activePin = null;
+            document.querySelectorAll('.prop-item.is-active').forEach(el => el.classList.remove('is-active'));
+        }
+        document.getElementById('sheet-close').addEventListener('click', closeSheet);
+        document.addEventListener('keydown', e => {
+            if (e.key !== 'Escape') return;
+            if (sheet.classList.contains('is-open')) closeSheet();
+            else if (panel.classList.contains('is-open')) closeMenu();
+        });
+
+        // --- Properties list (desktop panel / mobile menu) ---
+        const panel = document.getElementById('prop-panel');
+        const scrim = document.getElementById('panel-scrim');
+        const menuBtn = document.getElementById('menu-btn');
+        const listEl = document.getElementById('prop-list');
+        const isMobile = () => window.matchMedia('(max-width: 899px)').matches;
+        let menuOpened = false;
+        function openMenu() {
+            if (!menuOpened) { menuOpened = true; setTimeout(pumpCovers, 300); }
+            panel.classList.add('is-open');
+            scrim.classList.add('is-open');
+            menuBtn.setAttribute('aria-expanded', 'true');
+            if (sheet.classList.contains('is-open')) closeSheet();
+            const first = panel.querySelector('.prop-item.is-active, .prop-item');
+            if (first) first.focus({ preventScroll: true });
+        }
+        function closeMenu() {
+            panel.classList.remove('is-open');
+            scrim.classList.remove('is-open');
+            menuBtn.setAttribute('aria-expanded', 'false');
+        }
+        menuBtn.addEventListener('click', () => (panel.classList.contains('is-open') ? closeMenu() : openMenu()));
+        document.getElementById('panel-close').addEventListener('click', () => { closeMenu(); menuBtn.focus(); });
+        scrim.addEventListener('click', closeMenu);
+
+        let listed = [];
+        let mapRef = null;
+        // Newest DATE SENT first (rows without a date last; on the same date, the lower row is newer)
+        function renderList(properties) {
+            listed = properties
+                .map(p => ({ p, when: dateOf(p.date) }))
+                .sort((a, b) => ((b.when ? b.when.getTime() : -Infinity) - (a.when ? a.when.getTime() : -Infinity)) || (b.p.row - a.p.row))
+                .map(x => x.p);
+            if (!listed.length) { listEl.innerHTML = '<li class="prop-empty">No wholesale properties right now.</li>'; return; }
+            listEl.innerHTML = listed.map(p => {
+                const when = dateOf(p.date);
+                const meta = [known(p.bed) && known(p.bed) + ' bd', known(p.bath) && known(p.bath) + ' ba', known(p.sqft) && sqftText(p.sqft) + ' sqft', known(p.type)].filter(Boolean).join(' · ');
+                const hasPrice = p.price !== null && p.price !== undefined;
+                return '<li><button type="button" class="prop-item" data-row="' + p.row + '">'
+                    + '<span class="prop-cover' + (p.photos ? '' : ' is-empty') + '" data-cover="' + p.row + '">' + (p.photos ? '<img alt="">' : PHOTO_ICON) + '</span>'
+                    + '<span class="prop-item-body"><span class="prop-item-top"><span class="prop-item-price' + (hasPrice ? '' : ' is-unknown') + '">' + (hasPrice ? dollars.format(p.price) : 'Price Unknown') + '</span>'
+                    + (when ? '<span class="prop-item-date">' + when.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + '</span>' : '') + '</span>'
+                    + '<span class="prop-item-address">' + addressHtml(p.address) + '</span>'
+                    + (meta ? '<span class="prop-item-meta">' + escapeHtml(meta) + '</span>' : '')
+                    + '</span></button></li>';
+            }).join('');
+            watchCovers();
+        }
+
+        // Covers load in batches of 8: the rows on screen first, then every other row in the background
+        const coverQueue = [];
+        const coverBackground = [];
+        let batchesLoading = 0;
+        let coverObserver = null;
+        function emptyCover(box) {
+            box.classList.add('is-empty');
+            box.innerHTML = PHOTO_ICON;
+        }
+        function showCover(box, cover) {
+            if (!cover || cover.none || cover.error) { emptyCover(box); return; }
+            const img = box.querySelector('img');
+            img.onload = () => box.classList.add('is-loaded');
+            img.src = 'data:' + cover.type + ';base64,' + cover.data;
+        }
+        function nextCovers() {
+            const batch = [];
+            while (batch.length < 8 && (coverQueue.length || coverBackground.length)) {
+                const box = coverQueue.length ? coverQueue.shift() : coverBackground.shift();
+                if (box.dataset.started || !box.isConnected) continue;
+                box.dataset.started = '1';
+                batch.push(box);
+            }
+            return batch;
+        }
+        function pumpCovers() {
+            while (batchesLoading < 3) {
+                const batch = nextCovers();
+                if (!batch.length) return;
+                batchesLoading++;
+                api({ action: 'wholesaleCovers', rows: batch.map(box => Number(box.dataset.cover)) })
+                    .then(j => { if (!j.ok) throw new Error(j.error); batch.forEach(box => showCover(box, j.covers[box.dataset.cover])); })
+                    .catch(err => { console.error(err); batch.forEach(emptyCover); })
+                    .finally(() => { batchesLoading--; pumpCovers(); });
+            }
+        }
+        function watchCovers() {
+            if (coverObserver) coverObserver.disconnect();
+            coverObserver = new IntersectionObserver(entries => entries.forEach(entry => {
+                if (!entry.isIntersecting) return;
+                coverObserver.unobserve(entry.target);
+                coverQueue.push(entry.target);
+                pumpCovers();
+            }), { root: listEl, rootMargin: '200px 0px' });
+            const boxes = [...listEl.querySelectorAll('.prop-cover:not(.is-empty)')];
+            boxes.forEach(box => coverObserver.observe(box));
+            // Every other cover loads in the background too (they're small, and the server keeps them for hours),
+            // so they're already there when the list is scrolled; the ones on screen always go first
+            coverBackground.length = 0;
+            coverBackground.push(...boxes);
+            if (!isMobile() || menuOpened) setTimeout(pumpCovers, 300);
+        }
+        listEl.addEventListener('click', e => {
+            const btn = e.target.closest('.prop-item');
+            if (!btn) return;
+            const p = listed.find(x => String(x.row) === btn.dataset.row);
+            if (!p) return;
+            if (isMobile()) closeMenu();
+            openSheet(p, p.pinEl || null);
+            if (mapRef && p.lat !== null && p.lng !== null) {
+                if (mapRef.getZoom() < 13) mapRef.setZoom(13);
+                mapRef.setCenter({ lat: p.lat, lng: p.lng });
+                // Nudge the pin up into the open space above the swipe-up
+                const mapHeight = document.querySelector('.map-wrap').offsetHeight;
+                mapRef.panBy(0, Math.max(0, Math.round(Math.min(sheet.offsetHeight, mapHeight * 0.75) / 2)));
+            }
+        });
+        // Drag the top of the sheet down to close it
+        (() => {
+            let startY = null;
+            let moved = 0;
+            const grab = e => {
+                if (e.target.closest('button')) return;
+                startY = e.clientY;
+                moved = 0;
+                sheet.classList.add('is-dragging');
+                try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) { /* already released */ }
+            };
+            const move = e => {
+                if (startY === null) return;
+                moved = Math.max(0, e.clientY - startY);
+                sheet.style.transform = 'translate(-50%, ' + moved + 'px)';
+            };
+            const drop = () => {
+                if (startY === null) return;
+                startY = null;
+                sheet.classList.remove('is-dragging');
+                if (moved > 80) closeSheet(); else sheet.style.transform = '';
+            };
+            sheet.querySelectorAll('.sheet-grab, .sheet-head').forEach(el => {
+                el.addEventListener('pointerdown', grab);
+                el.addEventListener('pointermove', move);
+                el.addEventListener('pointerup', drop);
+                el.addEventListener('pointercancel', drop);
+            });
+        })();
+
+        // --- Map and pins ---
+        async function drawMap(properties) {
+            await loadMaps();
+            const { Map, OverlayView } = await google.maps.importLibrary('maps');
+            const { LatLng, LatLngBounds } = await google.maps.importLibrary('core');
+            const placed = properties.filter(p => p.lat !== null && p.lng !== null);
+            const map = new Map(mapEl, {
+                center: { lat: 33.4484, lng: -112.074 },
+                zoom: 10,
+                clickableIcons: false,
+                streetViewControl: false,
+                mapTypeControl: false,
+                fullscreenControl: false,
+                gestureHandling: 'greedy',
+                styles: [
+                    { featureType: 'poi', stylers: [{ visibility: 'off' }] },
+                    { featureType: 'transit', stylers: [{ visibility: 'off' }] },
+                ],
+            });
+            mapRef = map;
+
+            // Every price pill in one layer on the map's top pane. They stay real, focusable buttons.
+            class PinLayer extends OverlayView {
+                constructor(items) {
+                    super();
+                    this.items = items;
+                    this.div = document.createElement('div');
+                    this.div.className = 'pin-layer';
+                    items.forEach(it => this.div.append(it.el));
+                }
+                onAdd() { this.getPanes().floatPane.append(this.div); }
+                draw() {
+                    const projection = this.getProjection();
+                    if (!projection) return;
+                    const width = mapEl.offsetWidth;
+                    const height = mapEl.offsetHeight;
+                    for (const it of this.items) {
+                        const point = projection.fromLatLngToDivPixel(it.position);
+                        const screen = projection.fromLatLngToContainerPixel(it.position);
+                        // Off-screen pins (with a margin) are hidden, so only the visible ones move each frame
+                        const off = !point || !screen || screen.x < -120 || screen.x > width + 120 || screen.y < -60 || screen.y > height + 80;
+                        if (it.el.hidden !== off) it.el.hidden = off;
+                        if (off) continue;
+                        it.el.style.transform = 'translate3d(' + Math.round(point.x) + 'px,' + Math.round(point.y) + 'px,0) translate(-50%, calc(-100% - 7px))';
+                    }
+                }
+                onRemove() { this.div.remove(); }
+            }
+            const items = placed.map(p => {
+                const el = document.createElement('button');
+                el.type = 'button';
+                el.className = 'price-pin';
+                el.textContent = shortPrice(p.price);
+                el.setAttribute('aria-label', (p.address || 'Property') + ', ' + (p.price === null ? 'price unknown' : dollars.format(p.price)));
+                // Keyboard (Enter/Space); taps and clicks are detected below
+                el.addEventListener('click', e => { e.stopPropagation(); if (e.detail === 0) openSheet(p, el); });
+                el.dataset.row = p.row;
+                p.pinEl = el;
+                return { el, p, position: new LatLng(p.lat, p.lng) };
+            });
+            const layer = new PinLayer(items);
+            // Pin row -> property ("Map" here is Google's map class, so a plain object)
+            const byRow = {};
+            items.forEach(it => { byRow[it.p.row] = it.p; });
+            // Touches and clicks on a pin still reach the map (so pinching and dragging from a pin move the map);
+            // a short press that barely moves is a tap on that pin
+            let press = null;
+            let pinTapAt = 0;
+            layer.div.addEventListener('pointerdown', e => {
+                const el = e.target.closest('.price-pin');
+                press = el && e.isPrimary ? { el, x: e.clientX, y: e.clientY, at: Date.now() } : null;
+            });
+            document.addEventListener('pointerdown', e => { if (!e.isPrimary) press = null; }, true); // a second finger: a pinch
+            document.addEventListener('pointercancel', () => { press = null; }, true);
+            document.addEventListener('pointerup', e => {
+                if (!press || !e.isPrimary) return;
+                const { el, x, y, at } = press;
+                press = null;
+                if (Math.hypot(e.clientX - x, e.clientY - y) > 10 || Date.now() - at > 600) return;
+                const p = byRow[el.dataset.row];
+                if (!p) return;
+                pinTapAt = Date.now();
+                openSheet(p, el);
+            }, true);
+            // A tap on empty map closes the details (the map also sees taps on pins, so those are skipped)
+            map.addListener('click', () => { if (Date.now() - pinTapAt > 500 && sheet.classList.contains('is-open')) closeSheet(); });
+
+            const bounds = new LatLngBounds();
+            placed.forEach(p => bounds.extend({ lat: p.lat, lng: p.lng }));
+            layer.setMap(map);
+            if (placed.length === 1) { map.setCenter(bounds.getCenter()); map.setZoom(14); }
+            else if (placed.length > 1) map.fitBounds(bounds, 48);
+            messageEl.hidden = true;
+            if (!properties.length) showMessage('No wholesale properties right now. Check back soon.');
+        }
+
+        async function load(user) {
+            currentUser = user;
+            if (!PORTAL_API_URL) { showMessage('The map isn’t available yet.'); return; }
+            try {
+                const data = await api({ action: 'wholesaleProperties' });
+                if (!data.ok) {
+                    if (data.error === 'not_allowed' || data.error === 'not_found') { showNoAccess(); return; }
+                    throw new Error(data.error || 'Request failed');
+                }
+                const properties = data.properties || [];
+                // (in the background: Start A Flip shows once it's in)
+                loadFlipData().catch(err => console.error('Start A Flip unavailable:', err));
+                if (data.geoError) console.warn('Map positions: the geocoder said', data.geoError);
+                countEl.textContent = properties.length === 1 ? '1 property' : properties.length + ' properties';
+                renderList(properties);
+                const waiting = properties.filter(p => p.lat === null && !p.located).length;
+                const missing = properties.filter(p => p.lat === null && p.located).length;
+                const notes = [];
+                if (waiting) notes.push(waiting + (waiting === 1 ? ' property is' : ' properties are') + ' still being placed on the map. Refresh in a minute to see ' + (waiting === 1 ? 'it' : 'them') + '.');
+                if (missing) notes.push(missing + (missing === 1 ? ' address' : ' addresses') + ' couldn’t be found on the map.');
+                noteEl.textContent = notes.join(' ');
+                try {
+                    await drawMap(properties);
+                } catch (err) {
+                    console.error(err);
+                    showMessage('We couldn’t load the map. Please refresh to try again.');
+                }
+            } catch (err) {
+                console.error(err);
+                showMessage('We couldn’t load the properties. Please refresh to try again.');
+            }
+        }
+
+        function initReveal() {
+            const items = document.querySelectorAll('.reveal');
+            if (!('IntersectionObserver' in window)) { items.forEach(el => el.classList.add('is-visible')); return; }
+            const observer = new IntersectionObserver(entries => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) { entry.target.classList.add('is-visible'); observer.unobserve(entry.target); }
+                });
+            }, { threshold: 0, rootMargin: '0px 0px -40px 0px' });
+            items.forEach(el => observer.observe(el));
+        }
+
+        if (!isConfigured) {
+            location.replace('/login');
+        } else {
+            const { initializeApp } = await import(`${FIREBASE_SDK}/firebase-app.js`);
+            const { getAuth, onAuthStateChanged } = await import(`${FIREBASE_SDK}/firebase-auth.js`);
+            const auth = getAuth(initializeApp(firebaseConfig));
+
+            onAuthStateChanged(auth, user => {
+                // Not signed in: send them to the login page (and back here afterwards)
+                if (!user) { location.replace('/login?next=' + encodeURIComponent(location.pathname + location.search)); return; }
+                // Stay on the loading screen until the map is in, with a time limit
+                const timeLimit = new Promise(resolve => setTimeout(resolve, 30000));
+                Promise.race([load(user), timeLimit]).then(() => {
+                    document.body.classList.remove('is-checking');
+                    initReveal();
+                });
+            });
+
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>My Portal | BluChime</title>
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#224d84">
+    <!-- Installable app: manifest, icons, iPhone home-screen settings and the service worker -->
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="BluChime">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});</script>
+    <script src="/app-gate.js"></script>
+    <script type="module" src="/inputs.js"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400..700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/bluchime.css">
+    <style>
+        /* Current Tasks: a row per task, with its buttons underneath */
+        .tasks { list-style: none; }
+        .task { padding: 14px 0; transition: opacity 0.3s ease, transform 0.3s ease; }
+        .task + .task, .links-section + .links-section { border-top: 1px solid var(--line); }
+        .task.is-leaving { opacity: 0; transform: translateX(16px); }
+        .task-head { display: flex; align-items: center; gap: 14px; }
+        .task-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; padding-left: 58px; }
+        .task-btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 8px 20px;
+            border: 1px solid var(--blue); border-radius: 999px; background: var(--blue); color: var(--white);
+            font: inherit; font-size: 0.95rem; font-weight: 500; text-decoration: none; cursor: pointer; transition: background-color 0.2s ease;
+        }
+        .task-btn svg { width: 17px; height: 17px; flex-shrink: 0; }
+        .task-btn.is-clear { border-color: var(--line-strong); background: var(--white); color: var(--blue); }
+        .task-btn:disabled { opacity: 0.6; cursor: default; }
+        @media (hover: hover) {
+            .task-btn:hover:not(:disabled) { background: var(--blue-dark); }
+            .task-btn.is-clear:hover:not(:disabled) { border-color: var(--blue); background: var(--pale); }
+        }
+        .task-error { margin-top: 8px; padding-left: 58px; font-size: 0.9rem; font-weight: 500; color: var(--red); }
+        /* Upcoming & Completed: the same rows, without buttons, with when each is due / was done */
+        .task-history { margin-top: 20px; }
+        .task-when { display: block; margin-top: 2px; font-size: 0.88rem; font-weight: 500; color: var(--blue); }
+        .task.is-done { opacity: 0.75; }
+        .task.is-done .page-link-street { text-decoration: line-through; text-decoration-color: var(--line-strong); }
+        .task-history-empty { padding: 10px 0; font-size: 0.95rem; color: var(--muted); }
+        @media (max-width: 480px) { .task-actions, .task-error { padding-left: 0; } .task-actions > * { flex: 1 1 auto; } }
+        /* No tasks: once the card shows, the circle pops, then the check draws itself */
+        .tasks-empty { display: flex; align-items: center; gap: 14px; padding: 12px 0 16px 0; }
+        .tasks-empty-icon { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; background: var(--blue); color: var(--white); transform: scale(0); }
+        .tasks-empty-icon svg { width: 22px; height: 22px; }
+        .tasks-empty-icon path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+        .reveal.is-visible .tasks-empty-icon { animation: check-pop 0.45s var(--ease) 0.35s forwards; }
+        .reveal.is-visible .tasks-empty-icon path { animation: check-draw 0.45s ease-out 0.75s forwards; }
+        @keyframes check-pop { to { transform: scale(1); } }
+        @keyframes check-draw { to { stroke-dashoffset: 0; } }
+        @media (prefers-reduced-motion: reduce) {
+            .tasks-empty-icon { transform: none; }
+            .tasks-empty-icon path { stroke-dashoffset: 0; }
+            .reveal.is-visible .tasks-empty-icon, .reveal.is-visible .tasks-empty-icon path { animation: none; }
+        }
+        .confetti-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+        .tasks-empty-title { font-size: 1.08rem; font-weight: 500; line-height: 1.35; }
+        .tasks-empty-sub { font-size: 0.92rem; color: var(--muted); }
+
+        /* Page lists */
+        .pages-empty { padding: 16px 0; color: var(--muted); }
+        .buyer-page-list { margin-top: 12px; }
+        .buyer-page-list:empty { display: none; }
+        #client-pages .links-section, #links-list { margin-top: 24px; }
+        .links-section + .links-section { margin-top: 20px; padding-top: 20px; }
+        .links-section-title { font-size: 0.92rem; font-weight: 500; color: var(--muted); }
+
+        /* Trash: a group per property (its address, then each trashed version with a Restore button) */
+        .trash-intro { margin-bottom: 16px; color: var(--muted); }
+        .trash-groups, .trash-versions { list-style: none; }
+        .trash-group { padding: 14px 0; }
+        .trash-group + .trash-group { border-top: 1px solid var(--line); }
+        .trash-head { display: flex; align-items: center; gap: 14px; }
+        .trash-versions { margin-top: 8px; padding-left: 58px; }
+        .trash-version { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+        .trash-version-text { flex: 1; min-width: 0; font-size: 0.92rem; line-height: 1.35; color: var(--muted); }
+        .trash-version-text b { display: block; font-size: 1rem; font-weight: 500; color: var(--ink); overflow-wrap: anywhere; }
+        .trash-btn { flex: none; min-height: 44px; padding: 6px 18px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--white); color: var(--accent-text); font-family: inherit; font-size: 0.92rem; font-weight: 500; cursor: pointer; }
+        .trash-btn.is-all { margin: 8px 0 0 58px; border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+        .trash-btn:disabled { opacity: 0.6; cursor: wait; }
+        .trash-message { margin-top: 10px; font-size: 0.92rem; font-weight: 500; color: var(--red); }
+        .trash-message:empty { display: none; }
+        @media (max-width: 600px) { .trash-versions { padding-left: 0; } .trash-btn.is-all { width: 100%; margin-left: 0; } }
+
+        /* Flips: a picture that opens the flip portal, then the proformas */
+        .flip-portal-link { position: relative; display: block; height: 170px; margin-bottom: 20px; border-radius: var(--r); overflow: hidden; background: var(--accent); color: var(--on-accent); text-decoration: none; }
+        .flip-portal-link img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1); }
+        /* (the card's color over the whole picture, deeper at the bottom, so the words stand out) */
+        .flip-portal-link::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 60%, transparent), color-mix(in srgb, var(--accent) 95%, transparent)); }
+        .flip-portal-label { position: absolute; left: 18px; right: 18px; bottom: 16px; z-index: 1; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+        .flip-portal-title { display: block; font-size: 1.2rem; font-weight: 600; line-height: 1.2; }
+        .flip-portal-sub { display: block; margin-top: 2px; font-size: 0.92rem; }
+        .flip-portal-go svg { display: block; width: 22px; height: 22px; transition: transform 0.2s ease; }
+        @media (hover: hover) { .flip-portal-link:hover .flip-portal-go svg { transform: translateX(3px); } }
+        .flip-portal-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+        #wholesale-card .flip-portal-link { margin-bottom: 0; }
+        .flips-list-title { font-size: 0.92rem; font-weight: 500; color: var(--muted); }
+    </style>
+</head>
+<body class="is-checking">
+    <div class="page-loader" role="status">
+        <span class="loader-badge" aria-hidden="true"><svg class="loader-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg></span>
+        <span class="sr-only">Loading</span>
+        <span class="page-loader-text" aria-hidden="true">Nailing the boards...</span>
+        <span class="loader-bar" aria-hidden="true"></span>
+    </div>
+    <script src="/loader.js"></script>
+
+    <header class="top-bar">
+        <div class="top-bar-in">
+            <a href="/" aria-label="BluChime, brokered by Compass"><img src="/images/bluchime-combined-white.svg" alt="" width="157" height="42"></a>
+            <div class="top-actions">
+                <a href="/settings" class="bar-btn icon-only" aria-label="Settings" title="Settings">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+                </a>
+                <button type="button" class="bar-btn" id="sign-out">Sign Out</button>
+            </div>
+        </div>
+    </header>
+
+    <div class="page-head">
+        <h1 id="greeting">Welcome</h1>
+        <p>Everything for your home search, in one place.</p>
+    </div>
+
+    <main>
+        <!-- What clients see: their cards -->
+        <div class="card-group">
+        <!-- 1. Current tasks: this account's open tasks, grouped by SECTION -->
+        <section class="main-card reveal" id="tasks-card">
+            <h2>Current Tasks</h2>
+            <div id="task-list" hidden></div>
+            <div class="tasks-empty" id="tasks-empty">
+                <span class="tasks-empty-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" pathLength="1"/></svg>
+                </span>
+                <div>
+                    <div class="tasks-empty-title">All caught up</div>
+                    <div class="tasks-empty-sub">You don't have any tasks right now.</div>
+                </div>
+            </div>
+            <!-- Admins: add a task for anyone (task-form.js) -->
+            <button type="button" class="page-link page-link-add" id="new-task-btn" hidden>
+                <span class="page-link-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></span>
+                <span class="page-link-text"><span class="page-link-street">New Task</span><br><span class="page-link-sub">Add a task for yourself or anyone else</span></span>
+            </button>
+            <!-- Everyone: tasks that aren't due yet, then recently completed ones -->
+            <button type="button" class="fold-toggle" id="task-history-toggle" aria-expanded="false" aria-controls="task-history"><span>Upcoming &amp; Completed</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+            <div class="task-history" id="task-history" hidden></div>
+        </section>
+
+        <!-- 2. Buyer Breakdown pages this account is on (only for accounts with BUYER = TRUE) -->
+        <section class="main-card reveal" id="breakdowns-card" hidden>
+            <h2>Buyer Breakdowns</h2>
+            <div id="page-list">
+                <span class="spinner" aria-hidden="true"></span>
+                <p class="status-text">Loading your pages...</p>
+            </div>
+        </section>
+
+        <!-- 2a. Seller Net pages this account is on (only for accounts with SELLER = TRUE) -->
+        <section class="main-card reveal" id="seller-nets-card" hidden>
+            <h2>Seller Net Sheets</h2>
+            <div id="seller-net-list">
+                <span class="spinner" aria-hidden="true"></span>
+                <p class="status-text">Loading your pages...</p>
+            </div>
+        </section>
+
+        <!-- 2b. FLIPPER accounts only: the flip portal and this account's Flip proformas -->
+        <section class="main-card reveal" id="flips-card" hidden>
+            <h2>Flips</h2>
+            <a class="flip-portal-link" href="/flip-portal">
+                <img src="/images/map-background.jpg" alt="" loading="lazy">
+                <span class="flip-portal-label">
+                    <span>
+                        <span class="flip-portal-title">Wholesale Properties</span>
+                        <span class="flip-portal-sub">Browse every available flip on the map</span>
+                    </span>
+                    <span class="flip-portal-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></span>
+                </span>
+            </a>
+            <h3 class="flips-list-title">Your Proformas</h3>
+            <div id="flip-list">
+                <span class="spinner" aria-hidden="true"></span>
+                <p class="status-text">Loading your proformas...</p>
+            </div>
+        </section>
+
+        <!-- 2c. Your Agent: the last of the clients' cards on every page (Call and Text show on phones only) -->
+        <section class="main-card reveal" id="your-agent-card">
+            <h2>Your Agent</h2>
+            <div class="agent">
+                <img src="/images/andrew-marth.webp" alt="" width="84" height="84">
+                <div>
+                    <p class="agent-name">Andrew Marth</p>
+                    <p class="agent-phone">480.652.1330</p>
+                </div>
+            </div>
+            <div class="agent-actions">
+                <a class="btn" href="tel:4806521330" aria-label="Call 480.652.1330"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>Call</a>
+                <a class="btn" href="sms:4806521330" aria-label="Text 480.652.1330"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Text</a>
+            </div>
+        </section>
+
+        </div>
+
+        <!-- Lenders' cards -->
+        <div class="card-group">
+        <!-- 2d. Lenders only: the buyers on the Buyer Breakdowns this lender is on -->
+        <section class="main-card lender-card reveal" id="lender-buyers-card" hidden>
+            <h2>My Buyers</h2>
+            <span class="card-tag">Lender</span>
+            <div id="lender-buyer-picker"></div>
+            <div id="lender-buyer-page-list" class="buyer-page-list"></div>
+        </section>
+
+        <!-- 2e. Lenders only: their own loan products, to edit or add to -->
+        <section class="main-card lender-card reveal" id="loan-products-card" hidden>
+            <h2>My Loan Products</h2>
+            <span class="card-tag">Lender</span>
+            <div id="loan-product-list" class="buyer-page-list"></div>
+        </section>
+
+        </div>
+
+        <!-- Agents' cards (and C.U.M., last) -->
+        <div class="card-group">
+        <!-- 3. Agents only: any client's pages, by role, and adding clients -->
+        <section class="main-card agent-card reveal" id="clients-card" hidden>
+            <h2>My Clients</h2>
+            <span class="card-tag">Agent</span>
+            <div id="client-picker"></div>
+            <p class="client-saved" id="client-saved" role="status"></p>
+            <div id="client-pages"></div>
+        </section>
+
+        <!-- 3a. Agents only: the flip map -->
+        <section class="main-card agent-card reveal" id="wholesale-card" hidden>
+            <h2>Wholesale Properties</h2>
+            <span class="card-tag">Agent</span>
+            <a class="flip-portal-link" href="/flip-portal">
+                <img src="/images/map-background.jpg" alt="" loading="lazy">
+                <span class="flip-portal-label">
+                    <span>
+                        <span class="flip-portal-title">Open The Map</span>
+                        <span class="flip-portal-sub">Browse every available flip</span>
+                    </span>
+                    <span class="flip-portal-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></span>
+                </span>
+            </a>
+        </section>
+
+        <!-- 3b. Agents only: sending a document for e-signature, and links to other services -->
+        <section class="main-card agent-card reveal" id="links-card" hidden>
+            <h2>Links</h2>
+            <span class="card-tag">Agent</span>
+            <div class="links-section">
+                <h3 class="links-section-title">Signatures</h3>
+                <ul class="page-links">
+                    <li><a class="page-link" href="/send">
+                        <span class="page-link-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>
+                        <span class="page-link-text"><span class="page-link-street">Send for Signature</span><br><span class="page-link-sub">Upload a document and choose who signs</span></span>
+                        <span class="page-link-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></span>
+                    </a></li>
+                </ul>
+            </div>
+            <div id="links-list"></div>
+        </section>
+
+        <!-- 3c. Agents only: pages moved to the trash (from a page's Move To Trash card), by client, to restore -->
+        <section class="main-card agent-card reveal" id="trash-card" hidden>
+            <h2>Trash</h2>
+            <span class="card-tag">Agent</span>
+            <p class="trash-intro">Pages moved to the trash are hidden from everyone on them. Pick a client to see theirs, and restore any to bring it back.</p>
+            <div id="trash-picker"></div>
+            <div id="trash-list" class="buyer-page-list"></div>
+        </section>
+
+        <!-- 6. Accounts with CUM = TRUE: their cash flow page (styled as an admin card) -->
+        <section class="main-card admin-card reveal" id="cash-flow-card" hidden>
+            <h2>C.U.M.</h2>
+            <ul class="page-links">
+                <li><a class="page-link" href="/cum">
+                    <span class="page-link-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span>
+                    <span class="page-link-text"><span class="page-link-street">View Cash Flow</span><br><span class="page-link-sub">Your balance and what’s coming up</span></span>
+                    <span class="page-link-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></span>
+                </a></li>
+            </ul>
+        </section>
+        </div>
+    </main>
+
+    <!-- "Clear this task?" pop-up -->
+    <dialog class="confirm-dialog" id="clear-dialog" aria-labelledby="clear-dialog-title" aria-describedby="clear-dialog-text">
+        <h2 id="clear-dialog-title">Clear this task?</h2>
+        <p id="clear-dialog-text">It will be marked as complete and removed from your Current Tasks.</p>
+        <div class="confirm-actions">
+            <button type="button" class="btn btn-secondary" id="clear-cancel">Cancel</button>
+            <button type="button" class="btn" id="clear-confirm">Clear Task</button>
+        </div>
+    </dialog>
+
+    <footer>
+        <p>Andrew Marth is an agent affiliated with Compass, a licensed real estate broker and abides by Equal Housing Opportunity laws. All material presented herein is intended for informational purposes only.</p>
+        <p>Prices, payments, loan terms and closing costs shown in this portal are estimates and can change. They are not an appraisal, a loan offer or a commitment to lend, and nothing here is legal, tax or financial advice.</p>
+    </footer>
+
+    <script type="module">
+        import { firebaseConfig, isConfigured, PORTAL_API_URL, FIREBASE_SDK, phoneToId } from '/firebase-config.js';
+        import { openNewProperty } from '/new-property.js';
+        import { openLoanProductForm } from '/loan-products.js';
+        import { openTaskForm } from '/task-form.js';
+        import { mountClientPicker, openNewClient, formatPhone } from '/client-menu.js';
+
+        const greetingEl = document.getElementById('greeting');
+        const signOutBtn = document.getElementById('sign-out');
+        // New-tab links always open outside the portal, even in the installed app
+        document.addEventListener('click', e => {
+            const link = e.target.closest('a[target="_blank"]');
+            if (!link || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            window.open(link.href, '_blank', 'noopener,noreferrer');
+        });
+
+        const pageListEl = document.getElementById('page-list');
+        const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const HOUSE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>';
+        const ARROW_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>';
+
+        // One linked row per page: street on top, then "City, ST 85000"
+        function renderPages(pages) {
+            renderPageList(pageListEl, pages, 'No buyer breakdowns yet. Start one with New Property.');
+            addNewProperty(pageListEl, 'BUYER');
+        }
+        const sellerNetListEl = document.getElementById('seller-net-list');
+        function renderSellerNets(pages) {
+            renderPageList(sellerNetListEl, pages, 'No seller net sheets yet. Start one with New Property.');
+            addNewProperty(sellerNetListEl, 'SELLER');
+        }
+        const flipListEl = document.getElementById('flip-list');
+        function renderFlips(pages) {
+            renderPageList(flipListEl, pages, 'No proformas yet. Start one with New Property.');
+            addNewProperty(flipListEl, 'FLIPPER');
+        }
+        // "New Property", the last row of a page list (above View Older). client: whose it is in My Clients (else your own).
+        // notReady: the preferences still needed before someone can have one, by account and role.
+        let notReady = {}, myId = '';
+        const NEW_PAGES = { BUYER: ['Buyer Breakdown', 'Start a buyer breakdown'], SELLER: ['Seller Net', 'Start a seller net sheet'], FLIPPER: ['Flip', 'Start a flip proforma'] };
+        function addNewProperty(listEl, role, client) {
+            const [pageType, sub] = NEW_PAGES[role];
+            addRow(listEl, 'New Property', sub, () => openNewProperty({ pageType, client, api, missing: (notReady[client ? client.id : myId] || {})[role] }));
+        }
+        // An add button, the last row of a page list (above View Older)
+        function addRow(listEl, title, sub, onClick) {
+            const add = document.createElement('button');
+            add.type = 'button';
+            add.className = 'page-link page-link-add';
+            add.innerHTML = '<span class="page-link-icon">' + PLUS_ICON + '</span>'
+                + '<span class="page-link-text"><span class="page-link-street">' + escapeHtml(title) + '</span><br><span class="page-link-sub">' + escapeHtml(sub) + '</span></span>';
+            add.addEventListener('click', onClick);
+            const toggle = listEl.querySelector('.fold-toggle');
+            if (toggle) listEl.insertBefore(add, toggle); else listEl.append(add);
+        }
+        const RECENT_DAYS = 21;
+        const CHEVRON_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+
+        // VERSION DATE as the API sends it ("10/20/2026", "2026-10-20", "Oct 20, 2026"...): a local date, or null
+        function parseVersionDate(value) {
+            const v = String(value || '').trim();
+            let m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+            if (m) return new Date(m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]), m[1] - 1, m[2]);
+            m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+            if (m) return new Date(Number(m[1]), m[2] - 1, m[3]);
+            const t = Date.parse(v);
+            return isNaN(t) ? null : new Date(t);
+        }
+        const dayStart = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+
+        // One page per address (the newest VERSION DATE wins; pages with no date count as oldest), newest first,
+        // split into recent (under 21 days old) and older. With nothing recent, the newest page moves up top.
+        function groupPages(pages) {
+            const keyOf = p => [p.street, p.city, p.zip].map(x => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()).join('|');
+            const dated = pages.map((p, order) => {
+                const d = parseVersionDate(p.versionDate);
+                return { page: p, order, time: d ? dayStart(d) : -Infinity, key: p.street ? keyOf(p) : 'id:' + p.id };
+            });
+            // Newest first; on the same date, keep the saved order (newer pages come first from the API)
+            dated.sort((x, y) => (y.time - x.time) || (x.order - y.order));
+            const seen = new Set();
+            const unique = dated.filter(d => (seen.has(d.key) ? false : (seen.add(d.key), true)));
+            const cutoff = dayStart(new Date()) - RECENT_DAYS * 86400000;
+            let recent = unique.filter(d => d.time > cutoff);
+            let older = unique.filter(d => d.time <= cutoff);
+            if (!recent.length && older.length) { recent = [older[0]]; older = older.slice(1); }
+            return { recent: recent.map(d => d.page), older: older.map(d => d.page) };
+        }
+
+        function pageRows(pages) {
+            return '<ul class="page-links">' + pages.map(p => {
+                const sub = [p.city, [p.state, p.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+                return '<li><a class="page-link" href="/pages?page=' + encodeURIComponent(p.id) + '">'
+                    + '<span class="page-link-icon">' + HOUSE_ICON + '</span>'
+                    + '<span class="page-link-text"><span class="page-link-street">' + escapeHtml(p.street || p.id) + '</span>'
+                    + (sub ? '<br><span class="page-link-sub">' + escapeHtml(sub) + '</span>' : '') + '</span>'
+                    + '<span class="page-link-arrow">' + ARROW_ICON + '</span></a></li>';
+            }).join('') + '</ul>';
+        }
+
+        function renderPageList(target, pages, emptyText) {
+            if (!pages.length) {
+                target.innerHTML = '<p class="pages-empty">' + escapeHtml(emptyText) + '</p>';
+                return;
+            }
+            const { recent, older } = groupPages(pages);
+            target.innerHTML = pageRows(recent)
+                + (older.length
+                    ? '<div class="older-pages" hidden>' + pageRows(older) + '</div>'
+                    + '<button type="button" class="fold-toggle" aria-expanded="false"><span>View Older</span>' + CHEVRON_ICON + '</button>'
+                    : '');
+            const toggle = target.querySelector('.fold-toggle');
+            if (!toggle) return;
+            const olderEl = target.querySelector('.older-pages');
+            toggle.addEventListener('click', () => {
+                const open = olderEl.hidden;
+                olderEl.hidden = !open;
+                toggle.setAttribute('aria-expanded', String(open));
+                toggle.querySelector('span').textContent = open ? 'Hide Older' : 'View Older';
+            });
+        }
+
+        // --- Clients ---
+
+        let currentUser = null;
+        // Admins: everyone, for the New Task form, from the last page-list load
+        let adminData = null;
+        const PLUS_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>';
+
+        async function api(payload) {
+            const idToken = await currentUser.getIdToken();
+            const res = await fetch(PORTAL_API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({ idToken, ...payload }),
+            });
+            return res.json();
+        }
+
+        // --- My Clients (admins): the active buyers, sellers, flippers and landlords (Active is in Settings' Edit Clients). Picking one shows their pages, a section for each
+        // of their roles (and any other kind of page they're on). ---
+        let selectedClientId = null;
+        function renderClients(data) {
+            document.getElementById('clients-card').hidden = false;
+            const SECTIONS = [
+                { title: 'Buyer', role: 'BUYER', people: data.buyers, pages: data.buyerPages, none: 'No buyer breakdowns yet.' },
+                { title: 'Seller', role: 'SELLER', people: data.sellers, pages: data.sellerPages, none: 'No seller net sheets yet.' },
+                { title: 'Flipper', role: 'FLIPPER', people: data.flippers, pages: data.flipperPages, none: 'No proformas yet.' },
+                { title: 'Landlord', people: data.landlords, none: 'There are no landlord pages yet.' },
+            ].map(x => ({ ...x, people: x.people || [], pages: x.pages || [] }));
+            const clients = [...new Map(SECTIONS.flatMap(x => x.people).map(c => [c.id, c])).values()].filter(c => !(data.inactive || []).includes(c.id)).sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id));
+            const saved = document.getElementById('client-saved');
+            const listEl = document.getElementById('client-pages');
+            mountClientPicker(document.getElementById('client-picker'), clients, {
+                title: 'My Clients', placeholder: 'Choose a client...', selectedId: selectedClientId,
+                onPick(client) {
+                    listEl.innerHTML = '';
+                    if (!client) return;
+                    if (client.id !== selectedClientId) saved.textContent = '';
+                    selectedClientId = client.id;
+                    SECTIONS.forEach(x => {
+                        const hasRole = x.people.some(c => c.id === client.id);
+                        const pages = x.pages.filter(p => (p.people || []).includes(client.id));
+                        if (!hasRole && !pages.length) return;
+                        const section = document.createElement('div');
+                        section.className = 'links-section';
+                        section.innerHTML = '<h3 class="links-section-title">' + x.title + '</h3><div></div>';
+                        listEl.append(section);
+                        renderPageList(section.lastElementChild, pages, x.none);
+                        if (hasRole && x.role) addNewProperty(section.lastElementChild, x.role, client);
+                    });
+                },
+                // Saved: both menus close, and they're the client shown
+                onAdd: menu => openNewClient((phone, values) => api({ action: 'adminCreateClient', phone, values }), async client => {
+                    menu.close();
+                    selectedClientId = client.id;
+                    await loadPages(currentUser);
+                    const name = client.name || formatPhone(client.id);
+                    saved.textContent = 'Added ' + name + '.' + (document.querySelector('#client-pages .links-section') ? '' : ' This list is buyers, sellers, flippers and landlords, so they aren’t in it.');
+                }),
+            });
+        }
+
+        // Lenders: the buyers on this lender's Buyer Breakdowns
+        let selectedLenderBuyerId = null;
+        function renderLenderBuyers(buyers, buyerPages) {
+            const mount = document.getElementById('lender-buyer-picker');
+            const listEl = document.getElementById('lender-buyer-page-list');
+            document.getElementById('lender-buyers-card').hidden = false;
+            if (!buyers.length) {
+                mount.innerHTML = '<p class="pages-empty">You haven’t been added to any buyer breakdowns yet.</p>';
+                return;
+            }
+            mountClientPicker(mount, buyers, {
+                title: 'My Buyers', placeholder: 'Choose a buyer...', selectedId: selectedLenderBuyerId,
+                onPick(buyer) {
+                    if (!buyer) { listEl.innerHTML = ''; return; }
+                    selectedLenderBuyerId = buyer.id;
+                    renderPageList(listEl, buyerPages.filter(p => (p.people || []).includes(buyer.id)),
+                        'No buyer breakdowns for ' + (buyer.name || formatPhone(buyer.id)) + ' yet.');
+                },
+            });
+        }
+
+        // Lenders: one row per loan product (opens it to edit), then "New Loan Product"
+        const BANK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-6 9 6"/><path d="M5 10v9"/><path d="M19 10v9"/><path d="M9 10v9"/><path d="M15 10v9"/><path d="M3 21h18"/></svg>';
+        function renderLoanProducts(products, fields) {
+            const listEl = document.getElementById('loan-product-list');
+            document.getElementById('loan-products-card').hidden = false;
+            const row = (icon, title, sub) => '<span class="page-link-icon">' + icon + '</span>'
+                + '<span class="page-link-text"><span class="page-link-street">' + escapeHtml(title) + '</span><br><span class="page-link-sub">' + escapeHtml(sub) + '</span></span>';
+            // opts.quotesOnly: just the rate quote sheet (submitted from the Rates section)
+            const save = async (values, rowNumber, opts = {}) => {
+                const json = await api({ action: 'saveLoanProduct', row: rowNumber, values, quotesOnly: !!opts.quotesOnly });
+                if (!json.ok) throw new Error(json.error || 'Request failed');
+                renderLoanProducts(json.products || [], fields);
+            };
+            listEl.innerHTML = '<div class="page-links"></div>';
+            const links = listEl.firstElementChild;
+            if (!products.length) links.innerHTML = '<p class="pages-empty">You don’t have any loan products yet.</p>';
+            products.forEach(p => {
+                const term = Number(p.values['LOAN TERM']);
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'page-link';
+                b.innerHTML = row(BANK_ICON, p.values['LOAN PRODUCT NAME'] || 'Untitled loan product',
+                    [p.values['LENDER NAME'], term ? term + ' years' : ''].filter(Boolean).join(' · '))
+                    + '<span class="page-link-arrow">' + ARROW_ICON + '</span>';
+                b.addEventListener('click', () => openLoanProductForm({ fields, product: p, submit: save }));
+                links.append(b);
+            });
+            const add = document.createElement('button');
+            add.type = 'button';
+            add.className = 'page-link page-link-add';
+            add.innerHTML = row(PLUS_ICON, 'New Loan Product', 'Add another loan product');
+            add.addEventListener('click', () => openLoanProductForm({ fields, product: null, submit: save }));
+            listEl.append(add);
+        }
+
+        // --- Trash (admins): a client's trashed pages, a group per property, each version restorable (or all at once) ---
+        let selectedTrashId = null;
+        function renderTrash(people, trashedPages) {
+            const card = document.getElementById('trash-card');
+            const mount = document.getElementById('trash-picker');
+            const listEl = document.getElementById('trash-list');
+            card.hidden = false;
+            if (!trashedPages.length) {
+                mount.innerHTML = '';
+                listEl.innerHTML = '<p class="pages-empty">Nothing is in the trash.</p>';
+                return;
+            }
+            const typeName = t => (/^seller net$/i.test(t) ? 'Seller Net' : /^buyer breakdown$/i.test(t) ? 'Buyer Breakdown' : t || 'Page');
+            function draw(person) {
+                const mine = trashedPages.filter(p => (p.people || []).includes(person.id));
+                if (!mine.length) { listEl.innerHTML = '<p class="pages-empty">Nothing in the trash for ' + escapeHtml(person.name || formatPhone(person.id)) + '.</p>'; return; }
+                // One group per property (its versions), in trash order
+                const groups = [];
+                mine.forEach(p => { let g = groups.find(x => x.key === p.group); if (!g) groups.push(g = { key: p.group, pages: [] }); g.pages.push(p); });
+                listEl.innerHTML = '<ul class="trash-groups">' + groups.map(g => {
+                    const first = g.pages[0];
+                    const sub = [first.city, [first.state, first.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+                    return '<li class="trash-group"><div class="trash-head"><span class="page-link-icon">' + HOUSE_ICON + '</span>'
+                        + '<span class="page-link-text"><span class="page-link-street">' + escapeHtml(first.street || first.id) + '</span>'
+                        + '<br><span class="page-link-sub">' + escapeHtml([typeName(first.type), sub].filter(Boolean).join(' · ')) + '</span></span></div>'
+                        + '<ul class="trash-versions">' + g.pages.map(p => '<li class="trash-version"><span class="trash-version-text"><b>' + escapeHtml(p.versionTitle || 'Page ' + p.id) + '</b>'
+                            + escapeHtml('Trashed' + (p.trashedDate ? ' ' + p.trashedDate : '')) + '</span>'
+                            + '<button type="button" class="trash-btn" data-restore="' + escapeHtml(p.id) + '">Restore</button></li>').join('') + '</ul>'
+                        + (g.pages.length > 1 ? '<button type="button" class="trash-btn is-all" data-restore="' + escapeHtml(first.id) + '" data-all>Restore All ' + g.pages.length + ' Versions</button>' : '')
+                        + '<p class="trash-message" role="alert"></p></li>';
+                }).join('') + '</ul>';
+                listEl.querySelectorAll('[data-restore]').forEach(btn => btn.addEventListener('click', async () => {
+                    const group = btn.closest('.trash-group');
+                    const msg = group.querySelector('.trash-message');
+                    group.querySelectorAll('.trash-btn').forEach(b => { b.disabled = true; });
+                    msg.textContent = '';
+                    try {
+                        const json = await api({ action: 'restorePage', pageId: btn.dataset.restore, allVersions: btn.hasAttribute('data-all') });
+                        if (!json.ok) throw new Error(json.error || 'Request failed');
+                        // Reload every list: the restored page shows up in its card again, and leaves this one
+                        await loadPages(currentUser);
+                    } catch (err) {
+                        console.error(err);
+                        msg.textContent = 'We couldn’t restore it. Please try again.';
+                        group.querySelectorAll('.trash-btn').forEach(b => { b.disabled = false; });
+                    }
+                }));
+            }
+            mountClientPicker(mount, people, {
+                title: 'Trash', placeholder: 'Choose a client...', selectedId: selectedTrashId,
+                onPick(person) {
+                    if (!person) { listEl.innerHTML = ''; return; }
+                    selectedTrashId = person.id;
+                    draw(person);
+                },
+            });
+        }
+
+        // --- Links (admins) ---
+        const LINK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>';
+        const EXTERNAL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>';
+
+        // Grouped by SECTION, in the order each section first appears; each link opens in a new tab
+        function renderLinks(links) {
+            const card = document.getElementById('links-card');
+            const listEl = document.getElementById('links-list');
+            card.hidden = false;
+            if (!links) {
+                listEl.innerHTML = '<p class="status-text is-error">We couldn’t load the links. Please refresh to try again.</p>';
+                return;
+            }
+            if (!links.length) {
+                listEl.innerHTML = '<p class="pages-empty">No links yet. Add some to the links collection in Firestore.</p>';
+                return;
+            }
+            const sections = [];
+            links.forEach(l => {
+                const name = l.section || 'Other';
+                let group = sections.find(g => g.name === name);
+                if (!group) sections.push(group = { name, links: [] });
+                group.links.push(l);
+            });
+            listEl.innerHTML = sections.map(g => '<div class="links-section"><h3 class="links-section-title">' + escapeHtml(g.name) + '</h3>'
+                + '<ul class="page-links">' + g.links.map(l => '<li><a class="page-link" href="' + escapeHtml(l.link) + '" target="_blank" rel="noopener noreferrer">'
+                    + '<span class="page-link-icon">' + LINK_ICON + '</span>'
+                    + '<span class="page-link-text"><span class="page-link-street">' + escapeHtml(l.title || l.link) + '</span>'
+                    + (l.description ? '<br><span class="page-link-sub">' + escapeHtml(l.description) + '</span>' : '') + '</span>'
+                    + '<span class="page-link-arrow">' + EXTERNAL_ICON + '</span></a></li>').join('') + '</ul></div>').join('');
+        }
+
+        // The Buyer Breakdown pages that list this account in one of their ACCOUNT ID columns
+        // Current Tasks: this account's open tasks that are due, one group per SECTION. What each task offers
+        // depends on its TYPE: Signature opens the signing page; Send Text (and the older Text) opens a prefilled
+        // text, as a group text when there are several people; Call calls the person; General, Errand and anything
+        // else can only be cleared. Clear always asks first and is always the last button.
+        const SIGN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+        const TEXT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+        const TASK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="m9 13 2 2 4-4"/></svg>';
+        const CALL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>';
+        const ERRAND_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17h14l-1.5-6.5A2 2 0 0 0 15.6 9H8.4a2 2 0 0 0-1.9 1.5Z"/><circle cx="8" cy="17" r="2"/><circle cx="16" cy="17" r="2"/><path d="M9 9V6h6v3"/></svg>';
+        const CLEAR_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+        // Documents signed in this browser (set by the signing page the moment the signer finishes), so a Signature
+        // task never shows again while the API is still catching up
+        function signedEnvelopes() {
+            try { return JSON.parse(localStorage.getItem('signedEnvelopes') || '[]').map(e => e.id); } catch (err) { return []; }
+        }
+        // The signing page's address; links to the live portal stay on this site (so local previews work too)
+        function taskHref(link) {
+            try {
+                const url = new URL(link, location.origin);
+                return ['bluchi.me', 'portal.andrewmarth.com'].includes(url.hostname) ? url.pathname + url.search : url.href;
+            } catch (err) { return link; }
+        }
+        // A text to one or more numbers with the message filled in (line breaks, blank lines too, are kept).
+        // iPhones take a group as sms:/open?addresses=a,b; Android and others as sms:a,b
+        function smsHref(phones, message) {
+            const list = [].concat(phones).map(p => String(p || '').replace(/[^\d+]/g, '')).filter(String);
+            const body = encodeURIComponent(String(message || '').replace(/\r\n?/g, '\n'));
+            const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+            if (list.length > 1 && ios) return 'sms:/open?addresses=' + list.join(',') + '&body=' + body;
+            return 'sms:' + list.join(',') + '?&body=' + body;
+        }
+        const personLabel = p => p.name || formatPhone(p.phone);
+        // "Fri, Nov 7 at 3:00 PM" from "2026-11-07T15:00" (no time shown for midnight, which older tasks have)
+        function whenLabel(iso) {
+            const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/);
+            if (!m) return '';
+            const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+            const day = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+            return +m[4] || +m[5] ? day + ' at ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : day;
+        }
+        // One task's look: its icon and its buttons (none in the Upcoming & Completed list)
+        function taskParts(t, withButtons) {
+            const type = String(t.type || '').toLowerCase();
+            const clearBtn = '<button type="button" class="task-btn is-clear" data-clear>' + CLEAR_ICON + '<span>Clear Task</span></button>';
+            let icon = TASK_ICON, iconClass = 'is-task', actions = (t.link ? '<a class="task-btn" href="' + escapeHtml(taskHref(t.link)) + '">' + HOUSE_ICON + '<span>Open Page</span></a>' : '') + clearBtn;
+            if (type === 'signature') {
+                icon = SIGN_ICON; iconClass = 'is-sign';
+                actions = '<a class="task-btn" href="' + escapeHtml(taskHref(t.link)) + '">' + SIGN_ICON + '<span>Sign Document</span></a>';
+            } else if (type === 'send text' || type === 'text') {
+                icon = TEXT_ICON; iconClass = 'is-text';
+                const people = t.textTo && t.textTo.length ? t.textTo : [{ phone: t.phone, name: '' }];
+                const label = people.length > 1 ? 'Group Text (' + people.length + ')' : (people[0].name ? 'Text ' + people[0].name : 'Send Text');
+                actions = '<a class="task-btn" href="' + escapeHtml(smsHref(people.map(p => p.phone), t.message)) + '">' + TEXT_ICON + '<span>' + escapeHtml(label) + '</span></a>' + clearBtn;
+            } else if (type === 'call') {
+                icon = CALL_ICON; iconClass = 'is-call';
+                actions = (t.callTo ? '<a class="task-btn" href="tel:' + escapeHtml(t.callTo.phone) + '">' + CALL_ICON + '<span>Call ' + escapeHtml(personLabel(t.callTo)) + '</span></a>' : '') + clearBtn;
+            } else if (type === 'errand') {
+                icon = ERRAND_ICON; iconClass = 'is-errand';
+            }
+            return { icon, iconClass, actions: withButtons ? actions : '' };
+        }
+        function taskItem(t, { withButtons, note, done }) {
+            const part = taskParts(t, withButtons);
+            return '<li class="task' + (done ? ' is-done' : '') + '" data-task-id="' + escapeHtml(t.taskId) + '"><div class="task-head">'
+                + '<span class="page-link-icon ' + part.iconClass + '">' + part.icon + '</span>'
+                + '<span class="page-link-text"><span class="page-link-street">' + escapeHtml(t.title || 'Task') + '</span>'
+                + (t.description ? '<br><span class="page-link-sub">' + escapeHtml(t.description) + '</span>' : '')
+                + (note ? '<span class="task-when">' + escapeHtml(note) + '</span>' : '') + '</span>'
+                + '</div>' + (part.actions ? '<div class="task-actions">' + part.actions + '</div>' : '') + '</li>';
+        }
+        function renderTasks(tasks) {
+            const signed = signedEnvelopes();
+            tasks = tasks.filter(t => {
+                if (String(t.type).toLowerCase() !== 'signature') return true;
+                try { return !signed.includes(new URL(t.link, location.origin).searchParams.get('id')); } catch (err) { return true; }
+            });
+            const listEl = document.getElementById('task-list');
+            listEl.hidden = !tasks.length;
+            document.getElementById('tasks-empty').hidden = Boolean(tasks.length);
+            const sections = [];
+            tasks.forEach(t => {
+                const name = t.section || 'Other';
+                let group = sections.find(g => g.name === name);
+                if (!group) sections.push(group = { name, tasks: [] });
+                group.tasks.push(t);
+            });
+            listEl.innerHTML = sections.map(g => '<div class="links-section"><h3 class="links-section-title">' + escapeHtml(g.name) + '</h3>'
+                + '<ul class="tasks">' + g.tasks.map(t => taskItem(t, { withButtons: true })).join('') + '</ul></div>').join('');
+        }
+        // Upcoming & Completed: tasks not due yet (soonest first), then recently completed ones (newest first)
+        function renderTaskHistory(upcoming, completed) {
+            const section = (title, list, empty, note, done) => '<div class="links-section"><h3 class="links-section-title">' + title + '</h3>'
+                + (list.length ? '<ul class="tasks">' + list.map(t => taskItem(t, { note: note(t), done })).join('') + '</ul>'
+                    : '<p class="task-history-empty">' + empty + '</p>') + '</div>';
+            document.getElementById('task-history').innerHTML =
+                section('Upcoming', upcoming, 'Nothing coming up.', t => (t.waitingOn ? 'Waiting on “' + t.waitingOn.title + '”'
+                    + (t.when && new Date(t.when) > new Date() ? ' · Due ' + whenLabel(t.when) : '') : t.when ? 'Due ' + whenLabel(t.when) : ''), false)
+                + section('Completed', completed, 'Nothing completed yet.', t => (t.completedAt ? 'Done ' + whenLabel(t.completedAt) : ''), true);
+        }
+        const historyToggle = document.getElementById('task-history-toggle');
+        historyToggle.addEventListener('click', () => {
+            const box = document.getElementById('task-history');
+            const open = box.hidden;
+            box.hidden = !open;
+            historyToggle.setAttribute('aria-expanded', String(open));
+        });
+        // Admins: New Task opens the pop-up; once saved, the lists load again
+        document.getElementById('new-task-btn').addEventListener('click', () => {
+            if (!adminData || !currentUser) return;
+            openTaskForm({
+                me: phoneToId(currentUser.phoneNumber),
+                accounts: adminData.accounts,
+                // For the "Contingent" question: every task not completed yet
+                openTasks: async () => {
+                    const json = await api({ action: 'adminOpenTasks' });
+                    if (!json.ok || !Array.isArray(json.tasks)) throw new Error(json.error || 'Request failed');
+                    return json.tasks;
+                },
+                submit: async answers => {
+                    const json = await api({ action: 'adminCreateTask', ...answers });
+                    if (!json.ok) throw new Error(json.error || 'Request failed');
+                    await loadTasks(currentUser);
+                },
+            });
+        });
+        // "Clear Task": asks first, then marks it COMPLETED and takes it off the card
+        const clearDialog = document.getElementById('clear-dialog');
+        let clearPending = null;
+        document.getElementById('task-list').addEventListener('click', e => {
+            const btn = e.target.closest('[data-clear]');
+            if (!btn || btn.disabled) return;
+            clearPending = btn;
+            const title = btn.closest('.task').querySelector('.page-link-street').textContent;
+            document.getElementById('clear-dialog-title').textContent = 'Clear “' + title + '”?';
+            clearDialog.showModal();
+        });
+        document.getElementById('clear-cancel').addEventListener('click', () => clearDialog.close());
+        // Tap outside the card to close
+        clearDialog.addEventListener('click', e => { if (e.target === clearDialog) clearDialog.close(); });
+        document.getElementById('clear-confirm').addEventListener('click', () => {
+            const btn = clearPending;
+            clearPending = null;
+            clearDialog.close();
+            if (btn) clearTask(btn);
+        });
+        async function clearTask(btn) {
+            const li = btn.closest('.task');
+            const label = btn.querySelector('span');
+            li.querySelector('.task-error')?.remove();
+            btn.disabled = true;
+            label.textContent = 'Clearing…';
+            try {
+                if (currentUser) {
+                    const idToken = await currentUser.getIdToken();
+                    const res = await fetch(PORTAL_API_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({ idToken, action: 'completeTask', taskId: li.dataset.taskId }),
+                    });
+                    const data = await res.json();
+                    if (!data.ok) throw new Error(data.error || 'failed');
+                }
+            } catch (err) {
+                console.error(err);
+                btn.disabled = false;
+                label.textContent = 'Clear Task';
+                li.insertAdjacentHTML('beforeend', '<div class="task-error">Couldn’t clear this task. Please try again.</div>');
+                return;
+            }
+            li.classList.add('is-leaving');
+            if (currentUser) loadTaskHistory(currentUser);
+            setTimeout(() => {
+                const section = li.closest('.links-section');
+                li.remove();
+                if (!section.querySelector('.task')) section.remove();
+                const listEl = document.getElementById('task-list');
+                if (!listEl.querySelector('.task')) {
+                    listEl.hidden = true;
+                    document.getElementById('tasks-empty').hidden = false;
+                    setTimeout(confettiBurst, 1050);
+                }
+            }, 300);
+        }
+        async function loadTasks(user) {
+            if (!PORTAL_API_URL) return;
+            try {
+                const idToken = await user.getIdToken();
+                const res = await fetch(PORTAL_API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ idToken, action: 'myTasks' }),
+                });
+                const data = await res.json();
+                if (data.ok) {
+                    renderTasks(data.tasks || []);
+                    renderTaskHistory(data.upcoming || [], data.completed || []);
+                }
+            } catch (err) {
+                // The card just stays "All caught up"
+                console.error(err);
+            }
+        }
+        // Just the Upcoming & Completed list (after a task is cleared)
+        async function loadTaskHistory(user) {
+            try {
+                const data = await api({ action: 'myTasks' });
+                if (data.ok) renderTaskHistory(data.upcoming || [], data.completed || []);
+            } catch (err) { console.error(err); }
+        }
+
+        async function loadPages(user) {
+            currentUser = user;
+            if (!PORTAL_API_URL) { renderPages([]); renderFlips([]); return; }
+            try {
+                const idToken = await user.getIdToken();
+                const res = await fetch(PORTAL_API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ idToken, action: 'myPages' }),
+                });
+                const data = await res.json();
+                if (data.ok) {
+                    notReady = data.notReady || {};
+                    myId = (data.me || {}).id;
+                    renderPages(data.pages || []);
+                    renderSellerNets(data.sellerNetPages || []);
+                    renderFlips(data.flipPages || []);
+                    // Only lenders get their own buyer list
+                    if (data.lenderBuyers) renderLenderBuyers(data.lenderBuyers, data.lenderBuyerPages || []);
+                    if (data.loanProductFields) renderLoanProducts(data.myLoanProducts || [], data.loanProductFields);
+                    // Only admins get the buyer list
+                    if (data.buyers) {
+                        adminData = { accounts: data.accounts || [] };
+                        document.getElementById('new-task-btn').hidden = false;
+                        document.getElementById('wholesale-card').hidden = false;
+                        renderClients(data);
+                        renderTrash(data.trashPeople || [], data.trashedPages || []);
+                        renderLinks(data.links);
+                    }
+                }
+                else if (data.error === 'not_found') { renderPages([]); renderSellerNets([]); renderFlips([]); }
+                else throw new Error(data.error || 'Request failed');
+            } catch (err) {
+                console.error(err);
+                pageListEl.innerHTML = '<p class="status-text is-error">We couldn’t load your pages. Please refresh to try again.</p>';
+                sellerNetListEl.innerHTML = '<p class="status-text is-error">We couldn’t load your pages. Please refresh to try again.</p>';
+                flipListEl.innerHTML = '<p class="status-text is-error">We couldn’t load your proformas. Please refresh to try again.</p>';
+            }
+        }
+
+        // "Welcome, Jordan" from the account's preferred name (Settings), or else its first name
+        function greet(row) {
+            const find = name => (Object.entries(row || {}).find(([k]) => k.toLowerCase() === name) || [])[1] || '';
+            const preferred = String(find('preferred name') || '').trim();
+            const firstName = find('first name') || find('name');
+            if (preferred) greetingEl.textContent = `Welcome, ${preferred}`;
+            else if (firstName) greetingEl.textContent = `Welcome, ${String(firstName).split(' ')[0]}`;
+        }
+
+        // Ask the Portal API for this client's own details only
+        async function loadDetails(user) {
+            if (!PORTAL_API_URL) return;
+            try {
+                const idToken = await user.getIdToken();
+                const res = await fetch(PORTAL_API_URL, {
+                    method: 'POST',
+                    // text/plain keeps this a "simple" request (no CORS preflight)
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ idToken }),
+                });
+                const data = await res.json();
+                if (data.ok) {
+                    greet(data.row);
+                    // The Buying A Property card is only for buyers
+                    document.getElementById('breakdowns-card').hidden = String((data.row || {}).BUYER || '').trim().toUpperCase() !== 'TRUE';
+                    // The Selling A Property card is only for sellers
+                    document.getElementById('seller-nets-card').hidden = String((data.row || {}).SELLER || '').trim().toUpperCase() !== 'TRUE';
+                    // The Flips card is only for accounts with FLIPPER = TRUE
+                    document.getElementById('flips-card').hidden = String((data.row || {})['FLIPPER'] || '').trim().toUpperCase() !== 'TRUE';
+                    // The Cash Flow card is only for accounts with CUM = TRUE
+                    document.getElementById('cash-flow-card').hidden = String((data.row || {}).CUM || '').trim().toUpperCase() !== 'TRUE';
+                }
+                // Signed in, but not in the ACCOUNT LIST yet: set up an account first
+                else if (data.error === 'not_found') { location.replace('/signup'); return; }
+                else throw new Error(data.error || 'Request failed');
+            } catch (err) {
+                // The greeting just stays "Welcome"
+                console.error(err);
+            }
+        }
+
+        function showPage() {
+            document.body.classList.remove('is-checking');
+            initReveal();
+        }
+
+        // A quick burst of confetti from the "All caught up" checkmark, in the site colors
+        function confettiBurst() {
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            const icon = document.querySelector('.tasks-empty-icon');
+            if (!icon || document.getElementById('tasks-empty').hidden) return;
+            const canvas = document.createElement('canvas');
+            canvas.className = 'confetti-canvas';
+            document.body.append(canvas);
+            const ctx = canvas.getContext('2d');
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = innerWidth * dpr;
+            canvas.height = innerHeight * dpr;
+            ctx.scale(dpr, dpr);
+            const box = icon.getBoundingClientRect();
+            const x0 = box.left + box.width / 2, y0 = box.top + box.height / 2;
+            const colors = ['#224d84', '#5a8ac6', '#a9c3e4', '#f5d76e', '#8ed1a5'];
+            const pieces = Array.from({ length: 90 }, () => {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 4 + Math.random() * 7;
+                return {
+                    x: x0, y: y0,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 4,
+                    w: 5 + Math.random() * 6, h: 3 + Math.random() * 5,
+                    spin: Math.random() * Math.PI, vspin: (Math.random() - 0.5) * 0.35,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    round: Math.random() < 0.3,
+                };
+            });
+            const duration = 1800;
+            const start = performance.now();
+            (function frame(now) {
+                const t = (now - start) / duration;
+                ctx.clearRect(0, 0, innerWidth, innerHeight);
+                if (t >= 1) { canvas.remove(); return; }
+                ctx.globalAlpha = t < 0.6 ? 1 : 1 - (t - 0.6) / 0.4;
+                pieces.forEach(p => {
+                    p.vx *= 0.97; p.vy = p.vy * 0.97 + 0.32;
+                    p.x += p.vx; p.y += p.vy; p.spin += p.vspin;
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.spin);
+                    ctx.fillStyle = p.color;
+                    if (p.round) { ctx.beginPath(); ctx.arc(0, 0, p.h / 1.6, 0, Math.PI * 2); ctx.fill(); }
+                    else ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.spin)) + 1);
+                    ctx.restore();
+                });
+                requestAnimationFrame(frame);
+            })(start);
+        }
+
+        function initReveal() {
+            const items = document.querySelectorAll('.reveal');
+            // The confetti goes off as the checkmark finishes drawing
+            const shown = el => { el.classList.add('is-visible'); if (el.id === 'tasks-card') setTimeout(confettiBurst, 1050); };
+            if (!('IntersectionObserver' in window)) {
+                items.forEach(shown);
+                return;
+            }
+            const observer = new IntersectionObserver(entries => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        shown(entry.target);
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0, rootMargin: '0px 0px -40px 0px' });
+            items.forEach(el => observer.observe(el));
+        }
+
+        // Local preview only: /?demo shows the signed-in layout with sample data
+        const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
+        if (isLocal && new URLSearchParams(location.search).has('demo')) {
+            showPage();
+            greet({ 'First Name': 'Jordan Sample' });
+            renderTasks([
+                { taskId: '1', section: 'Signature', type: 'Signature', title: 'Signature Request', description: 'You have been requested to sign Purchase Contract - 1234 E Sample St', link: 'https://bluchi.me/sign?id=envelope_demo' },
+                { taskId: '2', section: 'Clients', type: 'Text', title: 'Send Confirmation Text', description: 'Jordan Sample requested a buyer breakdown for 1234 E Sample St', phone: '4805550123', message: 'Hey Jordan\n\nI got your request\n\nAndrew Marth' },
+                { taskId: '3', section: 'Clients', type: 'Make Breakdown', title: 'Make Breakdown For Jordan Sample', description: 'Jordan Sample requested a buyer breakdown for 1234 E Sample St' },
+                { taskId: '4', section: 'Send Text', type: 'Send Text', title: 'Check in with the buyers', description: 'Ask how the showings went', textTo: [{ phone: '4805550123', name: 'Jordan Sample' }, { phone: '4805550456', name: 'Casey Example' }], message: 'Hi both!\n\nHow did the showings go?\nAndrew' },
+                { taskId: '5', section: 'Call', type: 'Call', title: 'Call the lender', description: 'Rate lock for 1234 E Sample St', callTo: { phone: '4805550789', name: 'Riley Lender' } },
+                { taskId: '6', section: 'Errand', type: 'Errand', title: 'Drop off keys', description: 'At the title office' },
+            ]);
+            renderTaskHistory([
+                { taskId: '7', type: 'General', title: 'Order the appraisal', description: 'For 1234 E Sample St', when: '2026-11-07T15:00' },
+            ], [
+                { taskId: '8', type: 'Call', title: 'Call the seller', description: 'About the repair request', completedAt: '2026-11-04T10:30' },
+            ]);
+            document.getElementById('breakdowns-card').hidden = false;
+            document.getElementById('cash-flow-card').hidden = false;
+            document.getElementById('wholesale-card').hidden = false;
+            const demoPage = { id: 'DEMO1', street: '1234 E Sample St', city: 'Tempe', state: 'AZ', zip: '85281', people: ['4805550123'] };
+            renderPages([demoPage]);
+            document.getElementById('seller-nets-card').hidden = false;
+            renderSellerNets([{ id: 'DEMO4', street: '123 E Seller St', city: 'Tempe', state: 'AZ', zip: '85281' }]);
+            document.getElementById('flips-card').hidden = false;
+            renderFlips([{ id: 'DEMO2', street: '4321 W Example Ave', city: 'Phoenix', state: 'AZ', zip: '85031' }]);
+            renderLenderBuyers([{ id: '4805550123', name: 'Jordan Sample' }], [demoPage]);
+            renderClients({
+                buyers: [{ id: '4805550123', name: 'Jordan Sample' }, { id: '4805550456', name: 'Casey Example' }], buyerPages: [demoPage],
+                sellers: [{ id: '4805550123', name: 'Jordan Sample' }, { id: '4805550321', name: 'Morgan Seller' }], sellerPages: [{ id: 'DEMO4', street: '123 E Seller St', city: 'Tempe', state: 'AZ', zip: '85281', people: ['4805550321'] }],
+                flippers: [{ id: '4805550789', name: 'Riley Flipper' }], flipperPages: [{ id: 'DEMO3', street: '987 E Proforma Rd', city: 'Mesa', state: 'AZ', zip: '85201', people: ['4805550789'] }],
+                landlords: [{ id: '4805550123', name: 'Jordan Sample' }],
+            });
+            renderLinks([{ title: 'Sample Link', description: 'A service you use', section: 'Tools', link: 'https://example.com' }]);
+            signOutBtn.addEventListener('click', () => location.replace('/login'));
+        } else if (!isConfigured) {
+            location.replace('/login');
+        } else {
+            const { initializeApp } = await import(`${FIREBASE_SDK}/firebase-app.js`);
+            const { getAuth, onAuthStateChanged, signOut } = await import(`${FIREBASE_SDK}/firebase-auth.js`);
+            const auth = getAuth(initializeApp(firebaseConfig));
+
+            onAuthStateChanged(auth, user => {
+                // Not signed in: send them to the login page
+                if (!user) { location.replace('/login?next=' + encodeURIComponent(location.pathname + location.search)); return; }
+                // Stay on the loading screen until both API requests are done (each handles its own errors),
+                // with a time limit so a stuck request can't hold the page forever
+                const timeLimit = new Promise(resolve => setTimeout(resolve, 30000));
+                Promise.race([Promise.all([loadDetails(user), loadPages(user), loadTasks(user)]), timeLimit]).then(showPage);
+            });
+
+            signOutBtn.addEventListener('click', async () => {
+                signOutBtn.disabled = true;
+                await signOut(auth);
+            });
+        }
+    </script>
+</body>
+</html>
