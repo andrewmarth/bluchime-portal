@@ -83,7 +83,8 @@ What `bluchimesign.patch` changes:
 - `MARTHSIGN_ADMIN_KEY` (Secret Manager, at least 32 characters): on the `documenso` service and on the portal API
   (`portal-api`), the same value.
 - `NEXT_PRIVATE_SIGNING_REASON`: "Signed with BluChimeSign". The digital seal's own name comes from the signing certificate
-  (secret `documenso-signing-cert`); documents already signed keep the one they were sealed with.
+  (secret `documenso-signing-cert`, made by `new-seal.ps1`; each revision mounts one fixed version of it); documents
+  already signed keep the one they were sealed with.
 - `NEXT_PUBLIC_WEBAPP_URL`: `https://sign.bluchi.me`. Signing works only from this one address (`csrf-middleware.ts`
   turns away finishes from any other), so it has to match the portal's `SIGN_ORIGIN` (`sign.html`) and `MARTHSIGN_URL`.
 - No SMTP settings: there's no mail to send.
