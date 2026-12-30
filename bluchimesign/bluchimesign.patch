@@ -4532,7 +4532,7 @@ index 0000000..952dc81
 +    return c.body(certificate);
 +  });
 diff --git a/apps/remix/server/router.ts b/apps/remix/server/router.ts
-index bb96103..a454257 100644
+index bb96103..befc774 100644
 --- a/apps/remix/server/router.ts
 +++ b/apps/remix/server/router.ts
 @@ -28,6 +28,7 @@ import type { Logger } from 'pino';
@@ -4543,7 +4543,7 @@ index bb96103..a454257 100644
  import { type AppContext, appContext } from './context';
  import { csrfMiddleware } from './csrf-middleware';
  import { appMiddleware } from './middleware';
-@@ -96,6 +97,31 @@ app.use(async (c, next) => {
+@@ -96,6 +97,36 @@ app.use(async (c, next) => {
    await next();
  });
  
@@ -4565,6 +4565,11 @@ index bb96103..a454257 100644
 +app.use('*', async (c, next) => {
 +  const path = c.req.path;
 +
++  // The old address's pages (links and certificates from before BluChime) open at the new one
++  if (c.req.header('host') === 'sign.andrewmarth.com' && (path === '/' || path.startsWith('/articles/'))) {
++    return c.redirect(`https://sign.bluchi.me${path}${new URL(c.req.url).search}`);
++  }
++
 +  if (MARTHSIGN_OPEN.some((open) => open.test(path))) {
 +    return await next();
 +  }
@@ -4575,7 +4580,7 @@ index bb96103..a454257 100644
  // CSRF: mount on every route that accepts a session cookie. Must run after the logger.
  // Not mounted on `/api/v1` (Authorization header only, see `authenticatedMiddleware`),
  // `/api/jobs` (signature auth) or `/api/csc` (GET only).
-@@ -126,6 +152,9 @@ app.route('/api/auth', auth);
+@@ -126,6 +157,9 @@ app.route('/api/auth', auth);
  app.use('/api/files/upload-pdf', fileRateLimitMiddleware);
  app.route('/api/files', filesRoute);
  

@@ -20,7 +20,8 @@ What `bluchimesign.patch` changes:
 - **Only signing, the lookup page and the portal's calls are open** (`apps/remix/server/router.ts`, `MARTHSIGN_OPEN`):
   sign-in, sign-up, password and email screens, the logged-in app, `/sign/...`, `/d/...` and `/share/...` are gone.
   Their pages land on the lookup page; anything else is not found. Sessions are off (`getOptionalSession`);
-  `/api/auth/session-json` stays open because every page asks it, and it always answers "none".
+  `/api/auth/session-json` stays open because every page asks it, and it always answers "none". The lookup and
+  disclosure pages at the old address, sign.andrewmarth.com, forward to sign.bluchi.me.
 - **Signing pass** (`packages/lib/server-only/marthsign/pass.ts`): the portal's phone check (a fresh text code each
   time the document is opened) is recorded as a "verified" audit event (time, phone, name, IP, device and browser),
   and BluChimeSign answers with a pass. The signing screen opens only with the newest pass (12 hours at most), and takes
@@ -83,6 +84,8 @@ What `bluchimesign.patch` changes:
   (`portal-api`), the same value.
 - `NEXT_PRIVATE_SIGNING_REASON`: "Signed with BluChimeSign". The digital seal's own name comes from the signing certificate
   (secret `documenso-signing-cert`); documents already signed keep the one they were sealed with.
+- `NEXT_PUBLIC_WEBAPP_URL`: `https://sign.bluchi.me`. Signing works only from this one address (`csrf-middleware.ts`
+  turns away finishes from any other), so it has to match the portal's `SIGN_ORIGIN` (`sign.html`) and `MARTHSIGN_URL`.
 - No SMTP settings: there's no mail to send.
 
 ## Upgrading

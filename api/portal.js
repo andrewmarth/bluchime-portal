@@ -1,4 +1,4 @@
-// Andrew Marth Client Portal - private data API (Cloud Run function).
+// BluChime portal - private data API (Cloud Run function).
 //
 // The data lives in Firestore (see firestore/LAYOUT.md). Rows come from lib/store.js as { COLUMN: text }.
 import { rows, row as getRow, columns, update, add, remove, withLock, forgetRows } from './lib/store.js';
@@ -5351,8 +5351,7 @@ async function voidGeneratedContract_(account, body) {
   if (env && env.status === 'COMPLETED') return { ok: false, error: 'already_signed' };
   if (env) await marthsign_('post', '/envelope/delete', { envelopeId });
   for (const r of (await signatureRows_()).filter(x => x['ENVELOPE ID'] === envelopeId)) await remove('signatures', r.docId);
-  const link = SIGN_PAGE_URL + encodeURIComponent(envelopeId);
-  for (const r of (await taskRows_()).filter(x => String(x['TYPE']).toUpperCase() === 'SIGNATURE' && x['LINK'] === link)) await remove('tasks', r.docId);
+  for (const r of (await taskRows_()).filter(x => isSignTask_(x, envelopeId))) await remove('tasks', r.docId);
   for (const r of await contractSetRecords_(rec)) await update('generatedContracts', r._id, { 'ENVELOPE ID': '' });
   return { ok: true, ...(await contractList_(rec['PAGE ID'], sideOf_(rec))) };
 }
@@ -5360,7 +5359,11 @@ async function voidGeneratedContract_(account, body) {
 // --- Tasks (the home page's Current Tasks card) ---
 // One document per task (its document ID is its TASK ID). ASSIGNED is the account the task belongs to;
 // it shows on their home page, grouped by SECTION, until COMPLETED is TRUE.
-const SIGN_PAGE_URL = 'https://portal.andrewmarth.com/sign?id=';
+const SIGN_PAGE_URL = 'https://bluchi.me/sign?id=';
+// Whether a task is this document's Signature task: by the document's ID, not the whole link (documents sent before the
+// portal moved to bluchi.me have portal.andrewmarth.com links)
+const isSignTask_ = (r, envelopeId) => String(r['TYPE']).toUpperCase() === 'SIGNATURE'
+  && String(r['LINK']).endsWith('/sign?id=' + encodeURIComponent(envelopeId));
 const TEXT_LINE_COUNT = 15;
 
 // Every task, as { COLUMN: text } with docId (column names upper-cased)
@@ -5553,10 +5556,9 @@ async function completeTask_(id, body) {
 
 // Marks these accounts' Signature tasks for one document COMPLETED
 async function completeSignatureTasks_(envelopeId, accountIds) {
-  const link = SIGN_PAGE_URL + encodeURIComponent(envelopeId);
   const ids = accountIds.map(phoneToId_);
   for (const r of await taskRows_()) {
-    if (String(r['TYPE']).toUpperCase() !== 'SIGNATURE' || r['LINK'] !== link) continue;
+    if (!isSignTask_(r, envelopeId)) continue;
     if (ids.indexOf(phoneToId_(r['ASSIGNED'])) < 0 || String(r['COMPLETED']).toUpperCase() === 'TRUE') continue;
     await update('tasks', r.docId, { 'COMPLETED': true, 'COMPLETED DATE': new Date() });
   }
@@ -5575,7 +5577,7 @@ async function nextPageId_() {
 
 // --- New properties: the home page's New Property form, from a client's preferences and the Default Values (see
 // lib/page-setup.js) ---
-const PAGE_URL = 'https://portal.andrewmarth.com/pages?page=';
+const PAGE_URL = 'https://bluchi.me/pages?page=';
 const NEW_PAGE_TYPES = { BUYER: 'Buyer Breakdown', SELLER: 'Seller Net', FLIPPER: 'Flip' };
 const savedJson_ = raw => { try { return JSON.parse(String(raw || '').trim() || 'null'); } catch (e) { return null; } };
 async function pageDefaultsRow_() {

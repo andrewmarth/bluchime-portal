@@ -1,7 +1,7 @@
 {
   "name": "portal-api",
   "version": "1.0.0",
-  "description": "Andrew Marth Client Portal private data API (Cloud Run function, Firestore)",
+  "description": "BluChime portal private data API (Cloud Run function, Firestore)",
   "type": "module",
   "main": "index.js",
   "engines": { "node": ">=22" },
