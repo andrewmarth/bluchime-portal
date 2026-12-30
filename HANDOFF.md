@@ -1,6 +1,6 @@
 # Handoff: BluChime portal
 
-Last updated 2026-12-30. **Not live yet.** Until launch, the live portal is the old one (repo `andrew-marth-portal`, https://portal.andrewmarth.com). Any change made there before launch has to be made here too.
+Last updated 2026-12-30. **Not launched yet:** the pages open at bluchi.me, but clients still use the old portal (repo `andrew-marth-portal`, https://portal.andrewmarth.com). Any change made there before launch has to be made here too.
 
 ## What's here
 
@@ -40,7 +40,7 @@ Signing works from only one address at a time, so nobody can sign between steps 
 2. [x] Phone sign-in: `bluchi.me` is an authorized domain (Firebase, project `andrew-marth-portal`), 2026-12-30. Its browser key isn't limited to certain sites, so it needs nothing.
 3. [x] `sign.bluchi.me`: bluchi.me is verified with Google (keep its TXT record at Squarespace), the domain is mapped to the `documenso` service, and the CNAME `sign` points to `ghs.googlehosted.com`, 2026-12-30. It opens with its certificate, and shows the old MarthSign lookup page until the switch.
 4. [x] BluChimeSign: rebuilt, tested privately and loaded with no traffic as revision `documenso-00025-5kw`, 2026-12-30. It's image `marthsign:v2.21.1-bluchime`, built from exactly `bluchimesign.patch` (change the patch and this step starts over), with `NEXT_PUBLIC_WEBAPP_URL` on `https://sign.bluchi.me`, `NEXT_PRIVATE_SIGNING_REASON` on "Signed with BluChimeSign", and the new seal (version 4 of the secret `documenso-signing-cert`, made with `bluchimesign/new-seal.ps1`; the live revision stays on version 3).
-5. [ ] `bluchi.me`: turn on GitHub Pages for this repo. At Squarespace, replace the A records on `@` with 185.199.108.153, 185.199.109.153, 185.199.110.153 and 185.199.111.153, and point the CNAME `www` to `andrewmarth.github.io`. If the certificate doesn't start, clear and set the custom domain again. Then enforce HTTPS. The pages open from here on, but sign-in stops there until step 8.
+5. [x] `bluchi.me`: GitHub Pages is on for this repo and Squarespace's "GitHub Pages" preset holds the records, 2026-12-30. HTTPS is enforced once the certificate arrives; if it doesn't, clear and set the custom domain again (GitHub makes two CNAME commits: pull them). The pages open, but the portal doesn't work there until step 8: the live API doesn't accept bluchi.me yet. **From here on, a push to `main` shows on bluchi.me in about a minute.**
 6. [ ] Write down what's live now, to go back to: the `portal-api` revision (`portal-api-00165-k24` on 2026-12-30), the `documenso` revision (`documenso-00033-mug`), and the old repo's commit (`055f0a0`).
 
 **The switch (only on Andrew's "Yes, ship it")**
