@@ -38,17 +38,14 @@ Signing works from only one address at a time, so nobody can sign between steps 
 
 1. [x] Maps key: `bluchi.me/*` is allowed (Google Cloud, project `bamboo-research-511821-j2`), 2026-12-30.
 2. [x] Phone sign-in: `bluchi.me` is an authorized domain (Firebase, project `andrew-marth-portal`), 2026-12-30. Its browser key isn't limited to certain sites, so it needs nothing.
-3. [x] `sign.bluchi.me`: bluchi.me is verified with Google (keep its TXT record at Squarespace), the domain is mapped to the `documenso` service, and the CNAME `sign` points to `ghs.googlehosted.com`, 2026-12-30. The certificate can take up to a day: check https://sign.bluchi.me opens before the switch. Until then it shows the old MarthSign lookup page.
-4. [ ] Build the BluChimeSign image again (the old address's forwarding was added after the last test), test it privately, then deploy it with no traffic, with:
-   - `NEXT_PUBLIC_WEBAPP_URL` on `https://sign.bluchi.me`
-   - `NEXT_PRIVATE_SIGNING_REASON` on "Signed with BluChimeSign"
-   - the new seal: version 4 of the secret `documenso-signing-cert`, made 2026-12-30 with `bluchimesign/new-seal.ps1`, mounted at `/secrets/cert.p12` (the live revision stays on version 3)
+3. [x] `sign.bluchi.me`: bluchi.me is verified with Google (keep its TXT record at Squarespace), the domain is mapped to the `documenso` service, and the CNAME `sign` points to `ghs.googlehosted.com`, 2026-12-30. It opens with its certificate, and shows the old MarthSign lookup page until the switch.
+4. [x] BluChimeSign: rebuilt, tested privately and loaded with no traffic as revision `documenso-00025-5kw`, 2026-12-30. It's image `marthsign:v2.21.1-bluchime`, built from exactly `bluchimesign.patch` (change the patch and this step starts over), with `NEXT_PUBLIC_WEBAPP_URL` on `https://sign.bluchi.me`, `NEXT_PRIVATE_SIGNING_REASON` on "Signed with BluChimeSign", and the new seal (version 4 of the secret `documenso-signing-cert`, made with `bluchimesign/new-seal.ps1`; the live revision stays on version 3).
 5. [ ] `bluchi.me`: turn on GitHub Pages for this repo. At Squarespace, replace the A records on `@` with 185.199.108.153, 185.199.109.153, 185.199.110.153 and 185.199.111.153, and point the CNAME `www` to `andrewmarth.github.io`. If the certificate doesn't start, clear and set the custom domain again. Then enforce HTTPS. The pages open from here on, but sign-in stops there until step 8.
 6. [ ] Write down what's live now, to go back to: the `portal-api` revision (`portal-api-00165-k24` on 2026-12-30), the `documenso` revision (`documenso-00033-mug`), and the old repo's commit (`055f0a0`).
 
 **The switch (only on Andrew's "Yes, ship it")**
 
-7. [ ] Move the `documenso` service's traffic to the new revision.
+7. [ ] BluChimeSign: give `documenso-00025-5kw` a temporary tag and open its address first (its first start takes about 50 seconds; check `/api/health` says ok), then move all traffic and the `marthsign` tag to it and take the temporary tag off.
 8. [ ] Deploy the API from this repo.
 9. [ ] On bluchi.me: sign in, and open the home page, a Buyer, a Seller and a Flip page, and a map.
 10. [ ] Send a test document and sign it inside the portal with a real text code. Check the signed PDF, the certificate and the lookup page.

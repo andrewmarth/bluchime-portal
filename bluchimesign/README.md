@@ -87,6 +87,10 @@ What `bluchimesign.patch` changes:
   already signed keep the one they were sealed with.
 - `NEXT_PUBLIC_WEBAPP_URL`: `https://sign.bluchi.me`. Signing works only from this one address (`csrf-middleware.ts`
   turns away finishes from any other), so it has to match the portal's `SIGN_ORIGIN` (`sign.html`) and `MARTHSIGN_URL`.
+- `NEXT_PRIVATE_DELETED_SERVICE_ACCOUNT_EMAIL` and `NEXT_PRIVATE_LEGACY_SERVICE_ACCOUNT_EMAIL`:
+  `deleted-account@sign.andrewmarth.com` and `serviceaccount@sign.andrewmarth.com`. Two internal accounts in the database
+  still have the old address; without these the app looks for them under `NEXT_PUBLIC_WEBAPP_URL`'s, and deleting a user
+  fails.
 - No SMTP settings: there's no mail to send.
 
 ## Upgrading
