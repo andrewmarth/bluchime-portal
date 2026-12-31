@@ -1,6 +1,6 @@
 # Handoff: BluChime portal
 
-Last updated 2026-12-30. **Not launched yet:** the pages open at bluchi.me, but clients still use the old portal (repo `andrew-marth-portal`, https://portal.andrewmarth.com). Any change made there before launch has to be made here too.
+Last updated 2026-12-31. **Live since 2026-12-31** at https://bluchi.me. The old address, https://portal.andrewmarth.com (repo `andrew-marth-portal`), only shows the "We have moved" page; make every change here.
 
 ## What's here
 
@@ -40,16 +40,16 @@ Signing works from only one address at a time, so nobody can sign between steps 
 2. [x] Phone sign-in: `bluchi.me` is an authorized domain (Firebase, project `andrew-marth-portal`), 2026-12-30. Its browser key isn't limited to certain sites, so it needs nothing.
 3. [x] `sign.bluchi.me`: bluchi.me is verified with Google (keep its TXT record at Squarespace), the domain is mapped to the `documenso` service, and the CNAME `sign` points to `ghs.googlehosted.com`, 2026-12-30. It opens with its certificate, and shows the old MarthSign lookup page until the switch.
 4. [x] BluChimeSign: rebuilt, tested privately and loaded with no traffic as revision `documenso-00025-5kw`, 2026-12-30. It's image `marthsign:v2.21.1-bluchime`, built from exactly `bluchimesign.patch` (change the patch and this step starts over), with `NEXT_PUBLIC_WEBAPP_URL` on `https://sign.bluchi.me`, `NEXT_PRIVATE_SIGNING_REASON` on "Signed with BluChimeSign", and the new seal (version 4 of the secret `documenso-signing-cert`, made with `bluchimesign/new-seal.ps1`; the live revision stays on version 3).
-5. [x] `bluchi.me`: GitHub Pages is on for this repo and Squarespace's "GitHub Pages" preset holds the records, 2026-12-30. HTTPS is enforced since 2026-12-31. The certificate sat at "authorization_created" for 21 hours; clearing and setting the domain again didn't help. Making `www.bluchi.me` the custom domain got it in 12 minutes, and it stayed when `bluchi.me` was set back (enforce HTTPS again after that). The pages open, but the portal doesn't work there until step 8: the live API doesn't accept bluchi.me yet. **From here on, a push to `main` shows on bluchi.me in about a minute.**
-6. [ ] Write down what's live now, to go back to: the `portal-api` revision (`portal-api-00165-k24` on 2026-12-30), the `documenso` revision (`documenso-00033-mug`), and the old repo's commit (`055f0a0`).
+5. [x] `bluchi.me`: GitHub Pages is on for this repo and Squarespace's "GitHub Pages" preset holds the records, 2026-12-30. HTTPS is enforced since 2026-12-31. The certificate sat at "authorization_created" for 21 hours; clearing and setting the domain again didn't help. Making `www.bluchi.me` the custom domain got it in 12 minutes, and it stayed when `bluchi.me` was set back (enforce HTTPS again after that). **A push to `main` shows on bluchi.me in about a minute.**
+6. [x] What was live before the switch, to go back to: the `portal-api` revision (`portal-api-00165-k24`), the `documenso` revision (`documenso-00033-mug`), and the old repo's commit (`055f0a0`).
 
-**The switch (only on Andrew's "Yes, ship it")**
+**The switch (done 2026-12-31, 12:13 to 12:28 PM)**
 
-7. [ ] BluChimeSign: give `documenso-00025-5kw` a temporary tag and open its address first (its first start takes about 50 seconds; check `/api/health` says ok), then move all traffic and the `marthsign` tag to it and take the temporary tag off.
-8. [ ] Deploy the API from this repo.
-9. [ ] On bluchi.me: sign in, and open the home page, a Buyer, a Seller and a Flip page, and a map.
-10. [ ] Send a test document and sign it inside the portal with a real text code. Check the signed PDF, the certificate and the lookup page.
-11. [ ] Old address: bring the old repo's branch `moved-to-bluchime` into its `main` and push. Check that an old signing link and an old home link land on the right page here.
+7. [x] BluChimeSign: `documenso-00025-5kw` has all traffic and the `marthsign` tag. How: give `documenso-00025-5kw` a temporary tag and open its address first (its first start takes about 50 seconds; check `/api/health` says ok), then move all traffic and the `marthsign` tag to it and take the temporary tag off.
+8. [x] The API from this repo: `portal-api-00166-8mt`, uploaded with `--no-traffic` first and switched in the same minute as step 7 (`update-traffic --to-latest`, so later deploys go live by themselves again).
+9. [x] On bluchi.me: sign in, and open the home page, a Buyer, a Seller and a Flip page, and a map.
+10. [x] Send a test document and sign it inside the portal with a real text code. Check the signed PDF, the certificate and the lookup page.
+11. [x] Old address (`cc3dce9`): bring the old repo's branch `moved-to-bluchime` into its `main` and push. Check that an old signing link and an old home link land on the right page here.
 
 **Right after**
 
