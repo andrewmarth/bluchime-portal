@@ -52,10 +52,10 @@
                         <h1>Make Your Move</h1>
                         <div>
                             <label class="field-label" for="phone">Mobile Number</label>
+                            <p class="message" id="phone-message" role="alert"></p>
                             <div class="phone-field">
                                 <input class="text-input" id="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(480) 555-0123" enterkeyhint="go" required>
                             </div>
-                            <p class="message" id="phone-message" role="alert"></p>
 
                             <button type="submit" class="btn" id="send-btn"><span class="spinner" aria-hidden="true"></span>Let's Go</button>
 
@@ -74,8 +74,8 @@
                         <p class="lead">We texted a 6-digit code to <button type="button" class="ys-number" id="change-btn"><span id="code-number">your phone</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Change number"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button></p>
 
                         <label class="field-label" for="code">6-Digit Code</label>
-                        <input class="code-input" id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="••••••" enterkeyhint="done" required>
                         <p class="message" id="code-message" role="alert"></p>
+                        <input class="code-input" id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="••••••" enterkeyhint="done" required>
 
                         <button type="submit" class="btn" id="verify-btn"><span class="spinner" aria-hidden="true"></span>Let's Go</button>
 
@@ -91,8 +91,9 @@
 
     <div id="recaptcha-container"></div>
 
+    <!-- Only what applies here: this page shows no homes, prices or loans (every page after it has the full disclosure) -->
     <footer>
-        <p>BluChime | Real estate services brokered by Compass, a licensed real estate broker that abides by Equal Housing Opportunity laws. All material presented herein is intended for informational purposes only. Property information may come from third parties and is not guaranteed. Prices, payments, loan terms and closing costs shown here are estimates and can change. They are not an appraisal, a loan offer or a commitment to lend, and nothing here is legal, tax or financial advice. This notice does not change the terms of any document you sign.</p>
+        <p>BluChime | Real estate services brokered by Compass, a licensed real estate broker that abides by Equal Housing Opportunity laws.</p>
     </footer>
 
     <script type="module">
@@ -166,6 +167,7 @@
         function welcome() {
             const under = document.getElementById('under');
             under.hidden = false;
+            card.classList.add('is-in');
             codeInput.blur(); // (a phone's keyboard would cover it)
             under.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
             verifyBtn.classList.remove('is-loading'); // (still off; motion.js turns the wheel into a check, and buzzes)
@@ -197,8 +199,11 @@
             card.querySelector('.setup-notice').hidden = false;
             sendBtn.disabled = true;
         } else {
+            stepPhone.addEventListener('submit', holdTap);
             startSignIn().catch(err => {
                 console.error(err);
+                setLoading(sendBtn, false);
+                sendBtn.disabled = true;
                 setMessage(stepPhone, phoneMsg, 'Sign-in couldn\'t load. Please refresh the page.');
             });
         }
@@ -227,6 +232,14 @@
             }
             await welcomed;
             location.replace(isNew ? '/signup' : nextPage());
+        }
+
+        // "Let's Go" tapped before sign-in has loaded: the wheel turns, and it goes ahead once it has
+        let tapped = false;
+        function holdTap(e) {
+            e.preventDefault();
+            tapped = true;
+            setLoading(sendBtn, true);
         }
 
         async function startSignIn() {
@@ -305,6 +318,12 @@
                     setLoading(sendBtn, false);
                 }
             });
+
+            stepPhone.removeEventListener('submit', holdTap);
+            if (tapped) {
+                setLoading(sendBtn, false);
+                stepPhone.requestSubmit();
+            }
 
             stepCode.addEventListener('submit', async e => {
                 e.preventDefault();
