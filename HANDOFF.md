@@ -53,7 +53,7 @@ Signing works from only one address at a time, so nobody can sign between steps 
 
 **Right after**
 
-12. [ ] Turn on the Agent role on Andrew's own account (show him what will be saved first).
+12. [x] The Agent role is on for Andrew's own account, 2026-12-31.
 13. [ ] On a real iPhone and Android phone: install BluChime from bluchi.me, sign in, and open a texted link.
 14. [ ] Clients with the old app on their phone delete it and add the new one, and everyone signs in again once: sign-ins don't carry over to a new address.
 15. [ ] Take `portal.andrewmarth.com/*` off the Maps key and out of the API's `ORIGINS`, and change the address in az-ho.me's README. Keep the domain itself: old links go through it.
