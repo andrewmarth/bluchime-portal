@@ -69,7 +69,7 @@ Signing works from only one address at a time, so nobody can sign between steps 
 ## Shipped since launch
 
 - **2026-12-31, motion, sky and the logo-only bar:** pages `20a635d`, `portal-api-00167-rz5`, BluChimeSign `documenso-00043-dol` (image `marthsign:v2.21.1-bluchime2`, only its bar changed), bluchime-website `71b0b6a`, andrew-marth-portal `aed3ae4`. To go back, move all of it together (the signing screen's bar and `sign.html` talk to each other): `portal-api-00166-8mt`, `documenso-00025-5kw` with the `marthsign` tag, and revert those commits.
-- **2026-12-31, the yard sign on the Sign In page:** `c69b590`, then `95d342b` (fits one screen, short disclosure), only `login.html` and `bluchime.css`. To go back, revert those commits. The Sign Up page still has the old card.
+- **2026-12-31, the yard sign on the Sign In page:** `c69b590`, then `95d342b` (fits one screen, short disclosure) and `8ecf1fb` (locked, never scrolls; the sign rises over the keyboard), only `login.html` and `bluchime.css`. To go back, revert those commits. The Sign Up page still has the old card.
 
 ## Before a second agent joins
 
