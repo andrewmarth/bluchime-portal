@@ -90,6 +90,7 @@
     </main>
 
     <div id="recaptcha-container"></div>
+    <div id="keyboard" aria-hidden="true"></div>
 
     <!-- Only what applies here: this page shows no homes, prices or loans (every page after it has the full disclosure) -->
     <footer>
@@ -134,6 +135,7 @@
             el.textContent = text;
             el.className = 'message' + (text ? ` is-${kind}` : '');
             step.classList.toggle('has-error', Boolean(text) && kind === 'error');
+            fit();
         }
         function setLoading(btn, loading) {
             btn.disabled = loading;
@@ -148,9 +150,45 @@
         ['pointerdown', 'focusin'].forEach(type => card.addEventListener(type, () => swing.getAnimations().forEach(a => a.finish()), { once: true }));
         const sway = deg => swing.animate({ rotate: [0, deg, -deg * 0.5, deg * 0.2, 0].map(d => d + 'deg') }, { duration: 900, easing: 'ease-out' });
 
+        // The page never scrolls, so the sign does the fitting: it shrinks if the screen is too short for it, and rises while
+        // the keyboard is up, until the button (and the box above it) is over the keyboard
+        const main = document.querySelector('main');
+        const under = document.getElementById('under');
+        const keyboard = document.getElementById('keyboard');
+        const vk = navigator.virtualKeyboard, vv = window.visualViewport;
+        function keyboardHeight() {
+            if (vk) return keyboard.offsetHeight || vk.boundingRect.height;
+            const hidden = document.body.clientHeight - vv.height * vv.scale;
+            return hidden > 80 ? hidden : 0; // (less is a browser's own toolbar)
+        }
+        function fit() {
+            const area = main.getBoundingClientRect();
+            const top = area.top + parseFloat(getComputedStyle(main).paddingTop);
+            card.style.zoom = 1;
+            const zoom = Math.min(1, (area.bottom - 14 - top) / (swing.offsetTop + swing.offsetHeight + under.offsetHeight));
+            card.style.zoom = zoom;
+            const kb = keyboardHeight();
+            let rise = 0;
+            if (kb) {
+                const from = card.getBoundingClientRect().top; // (wherever it's risen to so far)
+                const step = card.querySelector('.step.is-active');
+                const button = top + step.querySelector('.btn').getBoundingClientRect().bottom - from;
+                const label = top + step.querySelector('.message:not(:empty), .field-label').getBoundingClientRect().top - from;
+                rise = Math.max(0, Math.min(button + 14 - (document.body.clientHeight - kb), label - 10 - area.top));
+                if (vv.offsetTop) scrollTo(0, 0); // (an iPhone slides the page itself)
+            }
+            card.style.translate = `0 ${-rise / zoom}px`;
+        }
+        if (vk) {
+            vk.overlaysContent = true; // (Chrome leaves the page alone and only says how tall the keyboard is)
+            vk.addEventListener('geometrychange', () => requestAnimationFrame(fit));
+        } else ['resize', 'scroll'].forEach(type => vv.addEventListener(type, fit));
+        new ResizeObserver(fit).observe(main); // (also runs it once now)
+        document.fonts.addEventListener('loadingdone', fit);
+
         // The sign turns over to its other side
         async function showStep(step) {
-            const turn = () => [stepPhone, stepCode].forEach(s => s.classList.toggle('is-active', s === step));
+            const turn = () => { [stepPhone, stepCode].forEach(s => s.classList.toggle('is-active', s === step)); fit(); };
             if (calm) return turn();
             const side = step === stepCode ? 1 : -1, was = board.offsetHeight;
             board.animate({ transform: ['rotateY(0)', `rotateY(${90 * side}deg)`] }, { duration: 150, easing: 'ease-in', fill: 'forwards' });
@@ -165,11 +203,10 @@
         // The code was right: a panel drops under the sign. Done once it's been seen
         let welcomed = Promise.resolve();
         function welcome() {
-            const under = document.getElementById('under');
             under.hidden = false;
             card.classList.add('is-in');
+            fit();
             codeInput.blur(); // (a phone's keyboard would cover it)
-            under.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
             verifyBtn.classList.remove('is-loading'); // (still off; motion.js turns the wheel into a check, and buzzes)
             if (!calm) sway(1.6);
             motion.party('small', under);

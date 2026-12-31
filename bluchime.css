@@ -338,11 +338,16 @@ main.sign-in { position: relative; justify-content: center; align-items: center;
 #recaptcha-container { position: absolute; }
 
 /* --- The sign on the Sign In page: a yard sign on a post, planted in the sky's neighborhood. It sways once when the page opens
-   (under a second, and it holds still the moment it's touched), turns over for the code, and a "You're In!" panel drops under it. The page doesn't scroll: the disclosure is always in view at
-   the bottom, and the sign's sizes follow the screen's height (dvh). Only a screen too short for it all, like a phone on its side, scrolls --- */
-main.sign-in.has-sign { justify-content: flex-start; padding: clamp(12px, 3.2dvh, 32px) 14px 10px 14px; }
+   (under a second, and it holds still the moment it's touched), turns over for the code, and a "You're In!" panel drops under it. The page never moves: it's pinned to the screen, a finger
+   can only pinch to zoom, and the disclosure is always in view at the bottom. The sign's sizes follow the screen's height (dvh); login.html
+   shrinks it further where that isn't enough, and raises it (behind the top bar) while the keyboard is up --- */
+html:has(.has-sign) { overflow: hidden; overscroll-behavior: none; }
+body:has(.has-sign) { position: fixed; inset: 0; min-height: 0; overflow: hidden; overflow: clip; touch-action: pinch-zoom; }
+body:has(.has-sign) > :is(.top-bar, footer) { flex: none; }
+main.sign-in.has-sign { justify-content: flex-start; min-height: 0; overflow: hidden; overflow: clip; padding: clamp(12px, 3.2dvh, 32px) 14px 10px 14px; }
 main.has-sign ~ footer { padding: 9px 16px calc(env(safe-area-inset-bottom, 0px) + 9px) 16px; line-height: 1.4; text-align: center; text-wrap: balance; }
-.yard-sign { --sun: #ffd873; --mound: #25466a; position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; width: 100%; max-width: 420px; }
+.yard-sign { --sun: #ffd873; --mound: #25466a; position: relative; z-index: 1; flex: 1; min-height: 0; display: flex; flex-direction: column; width: 100%; max-width: 420px; transition: translate 0.3s cubic-bezier(0.2, 0, 0, 1); }
+#keyboard { position: fixed; bottom: 0; width: 0; height: env(keyboard-inset-height, 0px); visibility: hidden; } /* (as tall as the phone's keyboard, in Chrome) */
 .sky[data-kind="dawn"] ~ .yard-sign { --mound: #363558; }
 .sky[data-kind="sunset"] ~ .yard-sign { --mound: #251b39; }
 .sky[data-kind="night"] ~ .yard-sign { --mound: #080f1e; }
@@ -386,7 +391,7 @@ main.has-sign ~ footer { padding: 9px 16px calc(env(safe-area-inset-bottom, 0px)
 .yard-sign .link-btn { position: relative; min-height: 26px; color: #dbe7f4; font-size: 0.88rem; font-weight: 400; text-decoration: none; }
 .yard-sign .link-btn:disabled { color: #b0c6df; }
 #resend-when { display: inline-block; min-width: 3.4em; text-align: left; font-variant-numeric: tabular-nums; } /* (the same width at every second, and for "code") */
-.ys-under { position: absolute; z-index: -1; top: 100%; left: 34px; right: 34px; scroll-margin: 20px; }
+.ys-under { position: absolute; z-index: -1; top: 100%; left: 34px; right: 34px; }
 .ys-under .ys-links { padding: 0 26px; }
 .ys-under b { padding: clamp(5px, 1.2dvh, 10px); font-size: clamp(1.35rem, 3.5dvh, 1.9rem); letter-spacing: -0.01em; }
 @media (max-width: 759px) and (max-height: 659px) { .yard-sign .step > h1, .yard-sign #step-code > h1 { font-size: clamp(1.6rem, 9.7vw, 2.6rem); white-space: nowrap; } } /* (one line) */
