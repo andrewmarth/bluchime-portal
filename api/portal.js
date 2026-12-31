@@ -792,6 +792,8 @@ export async function handle(body, query, meta = {}) {
     if (body.action === 'page') return await pageData_(id, account, body.pageId);
     // Home page: the Buyer Breakdown pages this account is listed on (and, for admins, every buyer's)
     if (body.action === 'myPages') return await myPagesData_(id, account);
+    // Home and signing pages: the big moments this person hasn't seen yet
+    if (body.action === 'myMoments') return await myMoments_(id, found.docId);
     if (body.action === 'saveLoanProduct') return await saveLoanProduct_(id, account, body);
     // cum.html: this account's cash flow (CUM accounts only)
     if (body.action === 'cashFlow') return await cashFlow_(id, account);
@@ -5904,6 +5906,34 @@ async function pageData_(id, account, pageId) {
 // Home page lists. Everyone: the Buyer Breakdown pages with this account in one of its ACCOUNT ID columns.
 // Agents also get their clients (an admin: everyone) and those clients' pages (with who is on them) for the "My Clients" card.
 // Newest pages come first.
+// --- Big moments ---
+// What the portal celebrates, once for each person on it: an accepted offer, closing day, and a document everyone has signed.
+// Their account remembers what they've seen (MOMENTS: JSON { home or envelope: its status }). What was there the first time
+// they opened the portal isn't news. stage is motion.js's.
+const MOMENT_STATUSES = {
+  'buyer breakdown': { 'Under Contract': ['accepted', 'Offer Accepted!'], 'Closed': ['closed', 'Welcome Home!'] },
+  'seller net': { 'Under Contract': ['accepted', 'Offer Accepted!'], 'Closed': ['closed', 'Sold!'] },
+  'flip': { 'Under Contract For Purchase': ['accepted', 'Offer Accepted!'], 'Building': ['closed', 'It’s Yours!'],
+    'Under Contract': ['accepted', 'Offer Accepted!'], 'Closed': ['closed', 'Sold!'] },
+};
+async function myMoments_(id, docId) {
+  const now = {}, moments = {};
+  const note = (key, status, moment, line) => { now[key] = status; if (moment) moments[key] = { stage: moment[0], title: moment[1], line }; };
+  const text = v => String(v || '').trim();
+  // (a home's versions share its status)
+  (await rows('pages')).filter(p => !isTrashed_(p) && isOnPage_(p, id)).forEach(p => {
+    const type = text(p['PAGE TYPE']).toLowerCase(), status = text(p['LISTING STATUS']), street = text(p['STREET ADDRESS']);
+    note([type, street, text(p['ZIP'])].join('|').toLowerCase(), status, (MOMENT_STATUSES[type] || {})[status], street);
+  });
+  (await signatureRows_()).filter(r => phoneToId_(r['ACCOUNT ID']) === id && r['DOCUMENT STATUS'] === 'COMPLETED')
+    .forEach(r => note(r['ENVELOPE ID'], 'COMPLETED', ['signed', 'All Signed!'], r['TITLE']));
+  const was = text(((await getRow('accounts', docId)) || {})['MOMENTS']);
+  const saved = JSON.stringify(now);
+  if (saved !== was) await update('accounts', docId, { 'MOMENTS': saved });
+  const seen = was ? JSON.parse(was) : now;
+  return { ok: true, moments: Object.keys(moments).filter(k => seen[k] !== now[k]).map(k => moments[k]) };
+}
+
 async function myPagesData_(id, account) {
   const allPages = await rows('pages');
   // Newest first (trashed pages aren't listed: admins see them in the Trash card)

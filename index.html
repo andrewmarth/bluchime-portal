@@ -16,19 +16,21 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});</script>
     <script src="/app-gate.js"></script>
+    <script src="/motion.js"></script>
     <script type="module" src="/inputs.js"></script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400..700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400..700&family=Barlow+Condensed:wght@600&display=swap" rel="stylesheet">
 
+    <!-- (nothing is drawn until this is there, so one page can slide over another: motion.js) -->
+    <link rel="expect" href="#page-head" blocking="render">
     <link rel="stylesheet" href="/bluchime.css">
     <style>
         /* Current Tasks: a row per task, with its buttons underneath */
         .tasks { list-style: none; }
-        .task { padding: 14px 0; transition: opacity 0.3s ease, transform 0.3s ease; }
+        .task { padding: 14px 0; }
         .task + .task, .links-section + .links-section { border-top: 1px solid var(--line); }
-        .task.is-leaving { opacity: 0; transform: translateX(16px); }
         .task-head { display: flex; align-items: center; gap: 14px; }
         .task-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; padding-left: 58px; }
         .task-btn {
@@ -65,7 +67,6 @@
             .tasks-empty-icon path { stroke-dashoffset: 0; }
             .reveal.is-visible .tasks-empty-icon, .reveal.is-visible .tasks-empty-icon path { animation: none; }
         }
-        .confetti-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
         .tasks-empty-title { font-size: 1.08rem; font-weight: 500; line-height: 1.35; }
         .tasks-empty-sub { font-size: 0.92rem; color: var(--muted); }
 
@@ -120,20 +121,19 @@
 
     <header class="top-bar">
         <div class="top-bar-in">
-            <a href="/" aria-label="BluChime, brokered by Compass"><img src="/images/bluchime-combined-white.svg" alt="" width="157" height="42"></a>
-            <div class="top-actions">
-                <a href="/settings" class="bar-btn icon-only" aria-label="Settings" title="Settings">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
-                </a>
-                <button type="button" class="bar-btn" id="sign-out">Sign Out</button>
-            </div>
+            <a href="/" class="brand"><img src="/images/bluchime-logo-white.svg" alt="BluChime" width="150" height="24"><span>BROKERED BY COMPASS</span></a>
+            <a href="/settings" class="bar-btn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></a>
         </div>
     </header>
 
-    <div class="page-head">
-        <h1 id="greeting">Welcome</h1>
-        <p>Everything for your home search, in one place.</p>
+    <!-- The greeting, in the sky over Phoenix as it is now (sky.js) -->
+    <div class="sky" id="page-head">
+        <div class="sky-text">
+            <h1 id="greeting">Welcome</h1>
+            <p>Everything for your home search, in one place.</p>
+        </div>
     </div>
+    <script src="/sky.js"></script>
 
     <main>
         <!-- What clients see: their cards -->
@@ -325,7 +325,6 @@
         import { mountClientPicker, openNewClient, formatPhone } from '/client-menu.js';
 
         const greetingEl = document.getElementById('greeting');
-        const signOutBtn = document.getElementById('sign-out');
         // New-tab links always open outside the portal, even in the installed app
         document.addEventListener('click', e => {
             const link = e.target.closest('a[target="_blank"]');
@@ -592,6 +591,7 @@
                     const group = btn.closest('.trash-group');
                     const msg = group.querySelector('.trash-message');
                     group.querySelectorAll('.trash-btn').forEach(b => { b.disabled = true; });
+                    btn.classList.add('is-loading');
                     msg.textContent = '';
                     try {
                         const json = await api({ action: 'restorePage', pageId: btn.dataset.restore, allVersions: btn.hasAttribute('data-all') });
@@ -602,6 +602,7 @@
                         console.error(err);
                         msg.textContent = 'We couldn’t restore it. Please try again.';
                         group.querySelectorAll('.trash-btn').forEach(b => { b.disabled = false; });
+                        btn.classList.remove('is-loading');
                     }
                 }));
             }
@@ -795,10 +796,9 @@
         });
         async function clearTask(btn) {
             const li = btn.closest('.task');
-            const label = btn.querySelector('span');
             li.querySelector('.task-error')?.remove();
             btn.disabled = true;
-            label.textContent = 'Clearing…';
+            btn.classList.add('is-loading');
             try {
                 if (currentUser) {
                     const idToken = await currentUser.getIdToken();
@@ -813,23 +813,22 @@
             } catch (err) {
                 console.error(err);
                 btn.disabled = false;
-                label.textContent = 'Clear Task';
+                btn.classList.remove('is-loading');
                 li.insertAdjacentHTML('beforeend', '<div class="task-error">Couldn’t clear this task. Please try again.</div>');
                 return;
             }
-            li.classList.add('is-leaving');
+            motion.party('small', li.querySelector('.page-link-icon'));
+            motion.buzz();
             if (currentUser) loadTaskHistory(currentUser);
+            const section = li.closest('.links-section'), listEl = document.getElementById('task-list');
+            (section.querySelectorAll('.task').length > 1 ? li : section).remove();
+            // (once the last one has tipped away)
             setTimeout(() => {
-                const section = li.closest('.links-section');
-                li.remove();
-                if (!section.querySelector('.task')) section.remove();
-                const listEl = document.getElementById('task-list');
-                if (!listEl.querySelector('.task')) {
-                    listEl.hidden = true;
-                    document.getElementById('tasks-empty').hidden = false;
-                    setTimeout(confettiBurst, 1050);
-                }
-            }, 300);
+                if (listEl.querySelector('.task')) return;
+                listEl.hidden = true;
+                document.getElementById('tasks-empty').hidden = false;
+                setTimeout(caughtUp, 1050);
+            }, 500);
         }
         async function loadTasks(user) {
             if (!PORTAL_API_URL) return;
@@ -898,14 +897,13 @@
             }
         }
 
-        // "Welcome, Jordan" from the account's preferred name (Settings), or else its first name
+        // "Good morning, Jordan", from the account's preferred name (Settings), or else its first name
         function greet(row) {
             const find = name => (Object.entries(row || {}).find(([k]) => k.toLowerCase() === name) || [])[1] || '';
-            const preferred = String(find('preferred name') || '').trim();
-            const firstName = find('first name') || find('name');
-            if (preferred) greetingEl.textContent = `Welcome, ${preferred}`;
-            else if (firstName) greetingEl.textContent = `Welcome, ${String(firstName).split(' ')[0]}`;
+            const name = String(find('preferred name') || '').trim() || String(find('first name') || find('name') || '').trim().split(' ')[0];
+            greetingEl.textContent = sky.hello() + (name ? ', ' + name : '');
         }
+        greet();
 
         // Ask the Portal API for this client's own details only
         async function loadDetails(user) {
@@ -934,85 +932,18 @@
                 else if (data.error === 'not_found') { location.replace('/signup'); return; }
                 else throw new Error(data.error || 'Request failed');
             } catch (err) {
-                // The greeting just stays "Welcome"
+                // The greeting just stays without a name
                 console.error(err);
             }
         }
 
         function showPage() {
             document.body.classList.remove('is-checking');
-            initReveal();
         }
 
-        // A quick burst of confetti from the "All caught up" checkmark, in the site colors
-        function confettiBurst() {
-            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-            const icon = document.querySelector('.tasks-empty-icon');
-            if (!icon || document.getElementById('tasks-empty').hidden) return;
-            const canvas = document.createElement('canvas');
-            canvas.className = 'confetti-canvas';
-            document.body.append(canvas);
-            const ctx = canvas.getContext('2d');
-            const dpr = window.devicePixelRatio || 1;
-            canvas.width = innerWidth * dpr;
-            canvas.height = innerHeight * dpr;
-            ctx.scale(dpr, dpr);
-            const box = icon.getBoundingClientRect();
-            const x0 = box.left + box.width / 2, y0 = box.top + box.height / 2;
-            const colors = ['#224d84', '#5a8ac6', '#a9c3e4', '#f5d76e', '#8ed1a5'];
-            const pieces = Array.from({ length: 90 }, () => {
-                const angle = Math.random() * Math.PI * 2;
-                const speed = 4 + Math.random() * 7;
-                return {
-                    x: x0, y: y0,
-                    vx: Math.cos(angle) * speed,
-                    vy: Math.sin(angle) * speed - 4,
-                    w: 5 + Math.random() * 6, h: 3 + Math.random() * 5,
-                    spin: Math.random() * Math.PI, vspin: (Math.random() - 0.5) * 0.35,
-                    color: colors[Math.floor(Math.random() * colors.length)],
-                    round: Math.random() < 0.3,
-                };
-            });
-            const duration = 1800;
-            const start = performance.now();
-            (function frame(now) {
-                const t = (now - start) / duration;
-                ctx.clearRect(0, 0, innerWidth, innerHeight);
-                if (t >= 1) { canvas.remove(); return; }
-                ctx.globalAlpha = t < 0.6 ? 1 : 1 - (t - 0.6) / 0.4;
-                pieces.forEach(p => {
-                    p.vx *= 0.97; p.vy = p.vy * 0.97 + 0.32;
-                    p.x += p.vx; p.y += p.vy; p.spin += p.vspin;
-                    ctx.save();
-                    ctx.translate(p.x, p.y);
-                    ctx.rotate(p.spin);
-                    ctx.fillStyle = p.color;
-                    if (p.round) { ctx.beginPath(); ctx.arc(0, 0, p.h / 1.6, 0, Math.PI * 2); ctx.fill(); }
-                    else ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.spin)) + 1);
-                    ctx.restore();
-                });
-                requestAnimationFrame(frame);
-            })(start);
-        }
-
-        function initReveal() {
-            const items = document.querySelectorAll('.reveal');
-            // The confetti goes off as the checkmark finishes drawing
-            const shown = el => { el.classList.add('is-visible'); if (el.id === 'tasks-card') setTimeout(confettiBurst, 1050); };
-            if (!('IntersectionObserver' in window)) {
-                items.forEach(shown);
-                return;
-            }
-            const observer = new IntersectionObserver(entries => {
-                entries.forEach(entry => {
-                    if (entry.isIntersecting) {
-                        shown(entry.target);
-                        observer.unobserve(entry.target);
-                    }
-                });
-            }, { threshold: 0, rootMargin: '0px 0px -40px 0px' });
-            items.forEach(el => observer.observe(el));
-        }
+        // Confetti as the "All caught up" checkmark finishes drawing
+        const caughtUp = () => { if (!document.getElementById('tasks-empty').hidden) motion.party('small', document.querySelector('.tasks-empty-icon')); };
+        document.getElementById('tasks-card').addEventListener('cardarrive', () => setTimeout(caughtUp, 1050));
 
         // Local preview only: /?demo shows the signed-in layout with sample data
         const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
@@ -1049,12 +980,11 @@
                 landlords: [{ id: '4805550123', name: 'Jordan Sample' }],
             });
             renderLinks([{ title: 'Sample Link', description: 'A service you use', section: 'Tools', link: 'https://example.com' }]);
-            signOutBtn.addEventListener('click', () => location.replace('/login'));
         } else if (!isConfigured) {
             location.replace('/login');
         } else {
             const { initializeApp } = await import(`${FIREBASE_SDK}/firebase-app.js`);
-            const { getAuth, onAuthStateChanged, signOut } = await import(`${FIREBASE_SDK}/firebase-auth.js`);
+            const { getAuth, onAuthStateChanged } = await import(`${FIREBASE_SDK}/firebase-auth.js`);
             const auth = getAuth(initializeApp(firebaseConfig));
 
             onAuthStateChanged(auth, user => {
@@ -1063,12 +993,9 @@
                 // Stay on the loading screen until both API requests are done (each handles its own errors),
                 // with a time limit so a stuck request can't hold the page forever
                 const timeLimit = new Promise(resolve => setTimeout(resolve, 30000));
-                Promise.race([Promise.all([loadDetails(user), loadPages(user), loadTasks(user)]), timeLimit]).then(showPage);
-            });
-
-            signOutBtn.addEventListener('click', async () => {
-                signOutBtn.disabled = true;
-                await signOut(auth);
+                Promise.race([Promise.all([loadDetails(user), loadPages(user), loadTasks(user)]), timeLimit]).then(showPage)
+                    // (an accepted offer, closing day, a document everyone has signed: once each)
+                    .then(() => api({ action: 'myMoments' })).then(d => motion.moments(d.moments)).catch(err => console.error(err));
             });
         }
     </script>

@@ -65,10 +65,6 @@ const CSS = `
     background: var(--white); color: var(--ink); overflow: visible;
 }
 .income-dialog::backdrop { background: var(--shade); }
-.income-dialog[open] { animation: incomeDialogIn 0.4s var(--ease); }
-.income-dialog[open]::backdrop { animation: incomeFadeIn 0.3s ease; }
-@keyframes incomeDialogIn { from { opacity: 0; transform: translateY(24px) scale(0.98); } to { opacity: 1; transform: none; } }
-@keyframes incomeFadeIn { from { opacity: 0; } to { opacity: 1; } }
 .income-dialog .income-form { display: flex; flex-direction: column; max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px); }
 .income-dialog .dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 6px; padding: 26px 28px 0 28px; }
 .income-dialog .dialog-head h2 { font-size: 1.6rem; line-height: 1.15; }
@@ -197,8 +193,6 @@ const CSS = `
 /* Phones: slides up from the bottom */
 @media (max-width: 600px) {
     .income-dialog { width: 100%; max-width: none; margin: auto 0 0 0; border-radius: 16px 16px 0 0; box-shadow: none; }
-    .income-dialog[open] { animation: incomeSheetIn 0.42s var(--ease); }
-    @keyframes incomeSheetIn { from { transform: translateY(100%); } to { transform: none; } }
     .income-dialog .income-form { max-height: 92vh; max-height: 92dvh; }
     .income-dialog .dialog-head { padding: 22px 20px 0 20px; }
     .income-dialog .muted { padding: 0 20px; }
@@ -210,9 +204,6 @@ const CSS = `
     .income-dialog .type-picker label { font-size: 0.85rem; }
     .income-dialog .form-actions { flex-direction: column-reverse; }
     .income-dialog .form-actions .btn { width: 100%; }
-}
-@media (prefers-reduced-motion: reduce) {
-    .income-dialog[open], .income-dialog[open]::backdrop { animation: none; }
 }
 `;
 

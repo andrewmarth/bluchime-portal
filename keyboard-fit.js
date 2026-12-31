@@ -17,9 +17,9 @@ const EASE = 'cubic-bezier(0.2, 0, 0, 1)';
 // max-height change (a layout), so a tall sheet's top edge bounced as the keyboard came and went; both are layout now, in step.
 const CSS = `
 @media (max-width: 600px) {
-    dialog.kb-fit { margin-bottom: var(--kb-lift, 0px); transition: margin-bottom 0.3s ${EASE}; }
+    dialog.kb-fit { margin-bottom: var(--kb-lift, 0px); transition: margin-bottom 0.3s ${EASE}, var(--move); }
     dialog.kb-fit .kb-fit-sheet { transition: max-height 0.3s ${EASE}; }
-    dialog.kb-fit.kb-fit-sheet { transition: margin-bottom 0.3s ${EASE}, max-height 0.3s ${EASE}; }
+    dialog.kb-fit.kb-fit-sheet { transition: margin-bottom 0.3s ${EASE}, max-height 0.3s ${EASE}, var(--move); }
     dialog.kb-fit.is-keyboard .kb-fit-sheet, dialog.kb-fit.is-keyboard.kb-fit-sheet { max-height: calc(var(--kb-visible, 100dvh) - 10px); }
     /* (a sheet that's the dialog itself scrolls once it's capped) */
     dialog.kb-fit.is-keyboard.kb-fit-sheet { overflow-y: auto; }

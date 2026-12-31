@@ -16,11 +16,14 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});</script>
     <script src="/app-gate.js"></script>
+    <script src="/motion.js"></script>
     <script type="module" src="/inputs.js"></script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400..700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400..700&family=Barlow+Condensed:wght@600&display=swap" rel="stylesheet">
+    <!-- (nothing is drawn until this is there, so one page can slide over another: motion.js) -->
+    <link rel="expect" href="#page-head" blocking="render">
     <link rel="stylesheet" href="/bluchime.css">
 
     <style>
@@ -51,15 +54,13 @@
 
     <header class="top-bar">
         <div class="top-bar-in">
-            <a href="/" aria-label="BluChime, brokered by Compass"><img src="/images/bluchime-combined-white.svg" alt="" width="157" height="42"></a>
-            <div class="top-actions">
-                <a href="/" class="bar-btn icon-only" aria-label="Back" title="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></a>
-                <button type="button" class="bar-btn" id="sign-out">Sign Out</button>
-            </div>
+            <a href="/" class="bar-btn" aria-label="Back" title="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></a>
+            <a href="/" class="brand"><img src="/images/bluchime-logo-white.svg" alt="BluChime" width="150" height="24"><span>BROKERED BY COMPASS</span></a>
+            <a href="/settings" class="bar-btn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></a>
         </div>
     </header>
 
-    <div class="page-head">
+    <div class="page-head" id="page-head">
         <h1>Sign Now</h1>
         <p>Review the document and sign where it’s marked.</p>
     </div>
@@ -186,9 +187,9 @@
             if (e.origin !== SIGN_ORIGIN || finished) return;
             const action = String((e.data && (e.data.action || e.data.type)) || '');
             if (action === 'document-ready') frameReady();
-            // The Back and Sign Out buttons in BluChimeSign's copy of the header
+            // The Back and profile buttons in BluChimeSign's copy of the header
             if (action === 'marthsign-back') location.href = '/';
-            if (action === 'marthsign-sign-out') $('#sign-out').click();
+            if (action === 'marthsign-settings') location.href = '/settings';
             if (action !== 'document-completed' && action !== 'document-rejected') return;
             finished = true;
             // Remembered in this browser first, so the home page hides the task even before the API has caught up
@@ -200,7 +201,7 @@
             } catch (err) { console.error(err); }
             window.scrollTo({ top: 0, behavior: 'smooth' });
             if (action === 'document-rejected') showDone('Declined', 'You declined to sign this document. We’ll be in touch.');
-            else showDone('All signed!', 'Thank you. We’ll let you know when everyone has signed.');
+            else { showDone('All signed!', 'Thank you. We’ll let you know when everyone has signed.'); motion.party('small', $('#done-card svg')); motion.buzz(); }
             // Brings the portal's record up to date, which marks the Signature task COMPLETED. "Back to portal" waits for it.
             const back = $('#done-back');
             back.classList.add('is-waiting');
@@ -219,7 +220,10 @@
                         method: 'POST', keepalive: true,
                         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                         body: JSON.stringify({ idToken, action: 'fileSigned', envelopeId }),
-                    }).catch(err => console.error(err));
+                    }).then(r => r.json())
+                        // (everyone has signed: the big one)
+                        .then(async d => { if (d.filed) motion.moments((await api({ action: 'myMoments' })).moments); })
+                        .catch(err => console.error(err));
                 } catch (err) { console.error(err); }
             }
         });
@@ -229,7 +233,7 @@
         const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
         async function load(user, auth) {
             currentUser = user;
-            const ready = () => { document.body.classList.remove('is-checking'); initReveal(); };
+            const ready = () => { document.body.classList.remove('is-checking'); };
             try {
                 const task = await Promise.race([api({ action: 'signingTask', envelopeId }), wait(30000).then(() => { throw new Error('timed out'); })]);
                 if (!task.ok) { showDone('Not available', 'This document isn’t available. It may have been withdrawn.'); return; }
@@ -257,22 +261,11 @@
             }
         }
 
-        function initReveal() {
-            const items = document.querySelectorAll('.reveal');
-            if (!('IntersectionObserver' in window)) { items.forEach(el => el.classList.add('is-visible')); return; }
-            const observer = new IntersectionObserver(entries => {
-                entries.forEach(entry => {
-                    if (entry.isIntersecting) { entry.target.classList.add('is-visible'); observer.unobserve(entry.target); }
-                });
-            }, { threshold: 0, rootMargin: '0px 0px -40px 0px' });
-            items.forEach(el => observer.observe(el));
-        }
-
         if (!isConfigured) {
             location.replace('/login');
         } else {
             const { initializeApp } = await import(`${FIREBASE_SDK}/firebase-app.js`);
-            const { getAuth, onAuthStateChanged, signOut } = await import(`${FIREBASE_SDK}/firebase-auth.js`);
+            const { getAuth, onAuthStateChanged } = await import(`${FIREBASE_SDK}/firebase-auth.js`);
             const auth = getAuth(initializeApp(firebaseConfig));
             let started = false;
             onAuthStateChanged(auth, user => {
@@ -281,8 +274,6 @@
                 started = true;
                 load(user, auth);
             });
-            const signOutBtn = document.getElementById('sign-out');
-            if (signOutBtn) signOutBtn.addEventListener('click', async () => { signOutBtn.disabled = true; await signOut(auth); });
         }
     </script>
 </body>

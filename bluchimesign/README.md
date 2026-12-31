@@ -50,9 +50,9 @@ What `bluchimesign.patch` changes:
   with class hooks `ms-ui-*` on the shared button, dialog and field parts. The bar with the logo (its brokerage name is
   required at the top of every page), the headings, the Your Agent card and the disclosures are in
   `components/embed/bluchime-page.tsx`; a change to them in the portal has to be made there too.
-- **Signing screen** (`/embed/sign/...`, what the portal shows full-screen): the portal's bar (logo, Back,
-  Sign Out) and heading at the top, then the document, Your Agent and the disclosures, all one page scroll (Back and
-  Sign Out are messages to the portal). A download button in place of the Actions menu.
+- **Signing screen** (`/embed/sign/...`, what the portal shows full-screen): the portal's bar (Back, logo,
+  profile) and heading at the top, then the document, Your Agent and the disclosures, all one page scroll (Back and
+  the profile button are messages to the portal). A download button in place of the Actions menu.
 - **Signatures:** always the default, the signer's name typed; no draw-or-type pop-up. The portal asks for consent
   (the same e-signature consent text) before the signing screen can be used.
 - **Fields on the signing screen look as they will when signed** (`universal/field-renderer/marthsign-field-look.ts`,

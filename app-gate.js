@@ -25,7 +25,7 @@
             -webkit-tap-highlight-color: transparent;
         }
         :where(#app-gate *) { box-sizing: border-box; margin: 0; padding: 0; }
-        .ag-logo { display: block; width: 200px; height: auto; }
+        #app-gate .brand { --logo: 32px; }
         .ag-card { width: 100%; max-width: 420px; margin: auto 0; padding: 32px 24px 28px; border-radius: 16px; background: #fff; text-align: center; animation: ag-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
         @keyframes ag-rise { from { opacity: 0; transform: translateY(16px); } }
         .ag-icon { display: block; width: 76px; height: 76px; border-radius: 18px; margin: 0 auto 18px; }
@@ -105,7 +105,7 @@
         gate.setAttribute('role', 'dialog');
         gate.setAttribute('aria-modal', 'true');
         gate.setAttribute('aria-labelledby', 'app-gate-title');
-        gate.innerHTML = '<img class="ag-logo" src="/images/bluchime-combined-white.svg" alt="BluChime, brokered by Compass"><div class="ag-card">'
+        gate.innerHTML = '<div class="brand"><img src="/images/bluchime-logo-white.svg" alt="BluChime" width="150" height="24"><span>BROKERED BY COMPASS</span></div><div class="ag-card">'
             + '<img class="ag-icon" src="/icons/apple-touch-icon.png" alt="">'
             + '<h1 id="app-gate-title">Install the app</h1>'
             + '<p class="ag-lead">Your client portal works as an app on your phone. Add it to your home screen to sign in.</p>'

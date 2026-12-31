@@ -16,12 +16,15 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});</script>
     <script src="/app-gate.js"></script>
+    <script src="/motion.js"></script>
     <script type="module" src="/inputs.js"></script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400..700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400..700&family=Barlow+Condensed:wght@600&display=swap" rel="stylesheet">
 
+    <!-- (nothing is drawn until this is there, so one page can slide over another: motion.js) -->
+    <link rel="expect" href="#page-head" blocking="render">
     <link rel="stylesheet" href="/bluchime.css">
     <style>
         /* --- Cash flow list --- */
@@ -132,15 +135,13 @@
 
     <header class="top-bar">
         <div class="top-bar-in">
-            <a href="/" aria-label="BluChime, brokered by Compass"><img src="/images/bluchime-combined-white.svg" alt="" width="157" height="42"></a>
-            <div class="top-actions">
-                <a href="/" class="bar-btn icon-only" aria-label="Back" title="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></a>
-                <button type="button" class="bar-btn" id="sign-out">Sign Out</button>
-            </div>
+            <a href="/" class="bar-btn" aria-label="Back" title="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></a>
+            <a href="/" class="brand"><img src="/images/bluchime-logo-white.svg" alt="BluChime" width="150" height="24"><span>BROKERED BY COMPASS</span></a>
+            <a href="/settings" class="bar-btn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></a>
         </div>
     </header>
 
-    <div class="page-head">
+    <div class="page-head" id="page-head">
         <h1>Cash Understanding Manager</h1>
         <p>Your balance and what’s coming up.</p>
     </div>
@@ -185,7 +186,6 @@
         import { openCumForm, openSplitPayments } from '/cum-form.js';
 
         const flowEl = document.getElementById('flow');
-        const signOutBtn = document.getElementById('sign-out');
         // Whole dollars everywhere on this page
         const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
         // ...except line items, which keep their cents
@@ -878,22 +878,11 @@
             }
         }
 
-        function initReveal() {
-            const items = document.querySelectorAll('.reveal');
-            if (!('IntersectionObserver' in window)) { items.forEach(el => el.classList.add('is-visible')); return; }
-            const observer = new IntersectionObserver(entries => {
-                entries.forEach(entry => {
-                    if (entry.isIntersecting) { entry.target.classList.add('is-visible'); observer.unobserve(entry.target); }
-                });
-            }, { threshold: 0, rootMargin: '0px 0px -40px 0px' });
-            items.forEach(el => observer.observe(el));
-        }
-
         if (!isConfigured) {
             location.replace('/login');
         } else {
             const { initializeApp } = await import(`${FIREBASE_SDK}/firebase-app.js`);
-            const { getAuth, onAuthStateChanged, signOut } = await import(`${FIREBASE_SDK}/firebase-auth.js`);
+            const { getAuth, onAuthStateChanged } = await import(`${FIREBASE_SDK}/firebase-auth.js`);
             const auth = getAuth(initializeApp(firebaseConfig));
 
             onAuthStateChanged(auth, user => {
@@ -903,13 +892,7 @@
                 const timeLimit = new Promise(resolve => setTimeout(resolve, 30000));
                 Promise.race([load(user), timeLimit]).then(() => {
                     document.body.classList.remove('is-checking');
-                    initReveal();
                 });
-            });
-
-            signOutBtn.addEventListener('click', async () => {
-                signOutBtn.disabled = true;
-                await signOut(auth);
             });
         }
     </script>

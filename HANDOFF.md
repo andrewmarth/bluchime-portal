@@ -29,6 +29,12 @@ Don't pass `--allow-unauthenticated` or `--no-allow-unauthenticated`: the second
 - Tests never change live data. Never submit real forms to live Zapier. BluChimeSign never sends email.
 - Andrew does these himself: secret values, access grants, making services public, and signing in (Google Cloud, GitHub, Squarespace).
 - No browser-native dropdowns, date pickers, checkboxes or radios: use `inputs.js`.
+- Everything moves, through one file: `motion.js`, loaded in every page's head (its first lines list what it does and what pages can call; its styles are under "Motion" in `bluchime.css`). New buttons, cards, rows, pop-ups and icons animate on their own when they use the shared classes: `.main-card`, `is-loading` on a working button, `is-invalid` on a wrong field, and a row class listed in `ROWS`. A new icon can get its own act in `ICONS`. All of it stops for people who turn on "reduce motion".
+- `sky.js` draws the desert sky behind the greeting and the sign-in pages, from Phoenix's real sunrise and sunset.
+- Celebrations play once for each person: the API's `myMoments` keeps what they've seen in their account (`MOMENTS`).
+- Andrew turned down: a color for each topic (client cards stay blue), sounds, green and red savings tags, and charts other than the monthly payment.
+- The bar at the top of every page: Back on the left (past the home page), the logo in the middle, the profile button (Settings) on the right. Signing out is a card on the settings page.
+- The top of every page has the BluChime logo (`images/bluchime-logo-white.svg`) with BROKERED BY COMPASS under it as text on the page, not in an image. Compliance: the text's capitals are exactly 50% of the logo's height. `.brand` in `bluchime.css` ties the two together, so change only `--logo`. bluchime-website, the moved page in `andrew-marth-portal` and BluChimeSign (`.ms-brand`) each have a copy. The combined logo (with Compass's own logo) must never be used again.
 
 ## Launch list
 

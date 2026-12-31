@@ -34,6 +34,9 @@
     --r: 10px;
     --page: 760px;
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    /* a spring that settles (for what's small), and a gentler one (for what's big) */
+    --spring: linear(0, 0.135, 0.423, 0.727, 0.965, 1.107, 1.161, 1.151, 1.109, 1.058, 1.015, 0.988, 0.975, 0.974, 0.98, 0.988, 0.996, 1.001, 1.004, 1.004, 1.004, 1.002, 1.001, 1);
+    --spring-soft: linear(0, 0.073, 0.235, 0.424, 0.603, 0.753, 0.867, 0.946, 0.997, 1.025, 1.036, 1.038, 1.034, 1.027, 1.02, 1.013, 1.008, 1.004, 1.001, 1);
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -49,18 +52,26 @@ h1, h2, h3, h4 { font-weight: 600; line-height: 1.2; }
 a:focus-visible, button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0; }
 
-/* --- The bar at the top of every page: the logo with the brokerage's name (required on every page), then the page's buttons --- */
+/* --- The bar at the top of every page: the logo with the brokerage's name (required on every page) in the middle, Back on
+   the left (every page past the home page) and the profile button, to Settings, on the right --- */
 .top-bar { background: var(--blue); color: var(--white); padding: calc(env(safe-area-inset-top, 0px) + 14px) 20px 14px 20px; }
-.top-bar-in { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: calc(var(--page) - 40px); margin: 0 auto; }
-.top-bar img { display: block; height: 42px; width: auto; }
-.top-actions { display: flex; align-items: center; gap: 8px; }
+.top-bar-in { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; max-width: calc(var(--page) - 40px); margin: 0 auto; }
+/* The logo with the brokerage's name as text under it. Compliance: the text's capitals are exactly 50% of the logo's height, so
+   both come from --logo (the logo file has no empty space around it; this font's capitals are 0.7 of its font size, and a
+   stand-in font, while it loads, gets capitals of the same height). To change the size, change only --logo */
+.brand { --logo: 24px; display: block; flex: none; width: calc(var(--logo) * 6.25); color: #fff; text-decoration: none; }
+.brand img { display: block; height: var(--logo); width: auto; }
+.brand span {
+    display: block; margin: 4px 0 0 -0.054em; white-space: nowrap; letter-spacing: 0.0378em;
+    font: 600 calc(var(--logo) * 0.5 / 0.7)/0.7 'Barlow Condensed', 'Arial Narrow', 'Avenir Next Condensed', sans-serif-condensed, sans-serif; font-size-adjust: cap-height 0.7;
+}
+.top-bar .brand { grid-column: 2; }
 .bar-btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 18px;
-    border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 999px; background: none; color: var(--white);
-    font-family: inherit; font-size: 0.92rem; font-weight: 500; text-decoration: none; white-space: nowrap; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px;
+    border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 50%; color: var(--white);
     transition: background-color 0.2s ease, border-color 0.2s ease;
 }
-.bar-btn.icon-only { width: 44px; padding: 0; }
+.brand + .bar-btn { grid-column: 3; justify-self: end; }
 .bar-btn svg { width: 19px; height: 19px; }
 @media (hover: hover) { .bar-btn:hover { background: rgba(255, 255, 255, 0.14); border-color: var(--white); } }
 .bar-btn:focus-visible { outline-color: var(--white); }
@@ -151,7 +162,7 @@ main { flex: 1; display: flex; flex-direction: column; gap: 56px; width: 100%; m
 .fold-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
 .card-fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.3s ease; }
 .card-fold.is-open { grid-template-rows: 1fr; }
-.card-fold > div { min-height: 0; overflow: hidden; }
+.card-fold > div { position: relative; min-height: 0; overflow: hidden; }
 .card-fold.is-open > div { padding-bottom: 18px; }
 @keyframes foldIn { from { opacity: 0; } }
 
@@ -217,24 +228,17 @@ body:not(.is-checking) .page-loader { opacity: 0; visibility: hidden; pointer-ev
 /* --- A small pop-up over the page: in the middle; on phones it slides up from the bottom --- */
 .confirm-dialog { width: calc(100% - 40px); max-width: 440px; margin: auto; padding: 28px; border: none; border-radius: 16px; background: var(--white); color: var(--ink); box-shadow: var(--lift); }
 .confirm-dialog::backdrop { background: var(--shade); }
-.confirm-dialog[open] { animation: dialogIn 0.25s var(--ease); }
-.confirm-dialog[open]::backdrop { animation: fadeIn 0.25s ease; }
-@keyframes dialogIn { from { opacity: 0; transform: translateY(12px); } }
 @keyframes fadeIn { from { opacity: 0; } }
-@keyframes sheetIn { from { transform: translateY(100%); } }
 .confirm-dialog h2 { margin-bottom: 8px; font-size: 1.35rem; }
 .confirm-dialog p { margin-bottom: 22px; color: var(--muted); }
 .confirm-actions { display: flex; justify-content: flex-end; gap: 10px; }
 @media (max-width: 600px) {
     .confirm-dialog { width: 100%; max-width: none; margin: auto 0 0 0; padding: 24px 20px calc(env(safe-area-inset-bottom, 0px) + 20px) 20px; border-radius: 16px 16px 0 0; box-shadow: none; }
-    .confirm-dialog[open] { animation: sheetIn 0.32s var(--ease); }
     .confirm-actions { flex-direction: column-reverse; }
 }
 /* A form's pop-up: its buttons stay in view at the bottom (the longer ones are income-editor.js's) */
 .edit-dialog:where(:not(.income-dialog)) { width: calc(100% - 40px); max-width: 480px; max-height: calc(100dvh - 40px); margin: auto; border: none; border-radius: 16px; background: var(--white); color: var(--ink); box-shadow: var(--lift); overflow-y: auto; overscroll-behavior: contain; }
 .edit-dialog::backdrop { background: var(--shade); }
-.edit-dialog:where(:not(.income-dialog))[open] { animation: dialogIn 0.25s var(--ease); }
-.edit-dialog[open]::backdrop { animation: fadeIn 0.25s ease; }
 .dialog-inner { padding: 28px 28px 24px 28px; }
 .dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
 .dialog-head h2 { font-size: 1.35rem; }
@@ -253,7 +257,6 @@ body:not(.is-checking) .page-loader { opacity: 0; visibility: hidden; pointer-ev
 .edit-dialog .dialog-inner > .form-actions { position: sticky; bottom: 0; z-index: 5; margin: 12px -28px -24px; padding: 14px 28px 24px; border-top: 1px solid var(--line); background: var(--white); }
 @media (max-width: 600px) {
     .edit-dialog:where(:not(.income-dialog)) { width: 100%; max-width: none; max-height: 92dvh; margin: auto 0 0 0; border-radius: 16px 16px 0 0; box-shadow: none; }
-    .edit-dialog:where(:not(.income-dialog))[open] { animation: sheetIn 0.32s var(--ease); }
     .dialog-inner { padding: 24px 20px calc(env(safe-area-inset-bottom, 0px) + 20px) 20px; }
     .edit-dialog .dialog-inner > .form-actions { margin: 12px -20px calc(-20px - env(safe-area-inset-bottom, 0px)); padding: 14px 20px calc(env(safe-area-inset-bottom, 0px) + 20px); }
     .form-grid { grid-template-columns: 1fr; }
@@ -265,7 +268,7 @@ body:not(.is-checking) .page-loader { opacity: 0; visibility: hidden; pointer-ev
 :is(dialog, dialog *)::-webkit-scrollbar { display: none; }
 /* (one over another floats on phones too, in the middle of what the keyboard leaves) */
 dialog.income-dialog.float-dialog { width: calc(100% - 40px); max-width: 440px; margin: auto; border-radius: 16px; }
-@media (max-width: 600px) { dialog.income-dialog.float-dialog { bottom: var(--kb-lift, 0px); transition: bottom 0.3s cubic-bezier(0.2, 0, 0, 1); } }
+@media (max-width: 600px) { dialog.income-dialog.float-dialog { bottom: var(--kb-lift, 0px); transition: bottom 0.3s cubic-bezier(0.2, 0, 0, 1), var(--move); } }
 
 /* --- The client menu and the New Client form (client-menu.js) --- */
 /* The client chosen in a card: a field that opens the client menu */
@@ -308,8 +311,9 @@ dialog.income-dialog.float-dialog { width: calc(100% - 40px); max-width: 440px; 
 @media (max-width: 400px) { .nc-dialog .nc-tiles .nc-tile label { gap: 4px; padding-left: 6px; font-size: 0.92rem; } }
 
 /* --- Sign In and Sign Up: one card, a step at a time (the step's name is the card's) --- */
-main.sign-in { justify-content: center; max-width: 500px; padding-top: 64px; }
-.sign-in .main-card { padding: 40px 28px 28px 28px; }
+main.sign-in { position: relative; justify-content: center; align-items: center; max-width: none; padding-top: 64px; padding-bottom: 130px; }
+.sign-in > .sky { position: absolute; inset: 0; }
+.sign-in .main-card { width: 100%; max-width: 460px; padding: 40px 28px 28px 28px; }
 .sign-in .step { display: none; }
 .sign-in .step.is-active { display: block; animation: fadeIn 0.3s ease; }
 .sign-in .lead { margin-bottom: 22px; color: var(--muted); }
@@ -333,8 +337,117 @@ main.sign-in { justify-content: center; max-width: 500px; padding-top: 64px; }
 .fine-print { margin-top: 16px; font-size: 0.82rem; line-height: 1.45; color: var(--muted); }
 #recaptcha-container { position: absolute; }
 
+/* --- Sky (sky.js): the home page's greeting stands in it, and the Sign In and Sign Up card in front of it. Everything is
+   measured from the bottom, so the land stays put and the words are always over the darkest part --- */
+.sky {
+    position: relative; overflow: hidden; color: var(--white);
+    background: linear-gradient(var(--s1) calc(100% - 145px), var(--s2) calc(100% - 70px), var(--s3) calc(100% - 20px));
+    --s1: #2a77bd; --s2: #7dbbe8; --s3: #dcf0fb; --m1: #8fabcb; --m2: #5b84ad; --g: #33618f; --win: #cfe2f3; --sun: #fff3c4; --cloud: 0.9; --star: 0;
+}
+.sky[data-kind="dawn"] { --s1: #3f5f9e; --s2: #e59a8b; --s3: #ffdcae; --m1: #b78aa2; --m2: #77648f; --g: #4b4a7a; --win: #ffd9a0; --sun: #ffe2ad; --cloud: 0.75; }
+.sky[data-kind="sunset"] { --s1: #2c3f7d; --s2: #dd5f79; --s3: #ffb55e; --m1: #8c4a7d; --m2: #57356c; --g: #34264f; --win: #ffd873; --sun: #ffd27a; --cloud: 0.55; }
+.sky[data-kind="night"] { --s1: #0b1633; --s2: #17305c; --s3: #2f568f; --m1: #1d3159; --m2: #152544; --g: #0c172b; --win: #ffd873; --sun: #eef3ff; --cloud: 0.12; --star: 1; }
+.sky-text { position: relative; width: 100%; max-width: var(--page); min-height: 250px; margin: 0 auto; padding: 28px 20px 118px 20px; }
+.sky-text h1 { max-width: calc(100% - 60px); font-size: clamp(1.75rem, 6vw, 2.25rem); letter-spacing: -0.01em; }
+.sky-text p { max-width: 300px; text-wrap: balance; margin-top: 6px; font-size: 1.05rem; }
+@media (min-width: 600px) { .sky-text p { max-width: none; } }
+.sky ~ main { padding-top: 44px; }
+.sky-scene, .sky-scene > * { position: absolute; pointer-events: none; }
+.sky-scene { inset: 0; }
+.sky-land { left: 50%; bottom: -1px; margin-left: -2250px; }
+.sky-sun { left: calc(50% + min(50% - 44px, 330px)); bottom: var(--sun-height); width: 46px; height: 46px; margin: 0 0 -23px -23px; border-radius: 50%; background: var(--sun); transition: bottom 2s var(--ease); }
+.sign-in > .sky:is([data-kind="day"], [data-kind="night"]) .sky-sun { bottom: calc(100% - 34px); }
+.sky-sun::after { content: ''; position: absolute; inset: -14px; border-radius: 50%; background: var(--sun); opacity: 0.25; box-shadow: 0 0 44px 22px var(--sun); }
+.sky-stars { inset: 0; width: 100%; height: 100%; fill: var(--white); opacity: var(--star); }
+.sky-cloud { left: 0; bottom: 100px; opacity: var(--cloud); translate: 12vw 0; }
+.sky-cloud:nth-of-type(5) { bottom: 84px; translate: 46vw 0; }
+.sky-cloud:nth-of-type(6) { bottom: 118px; translate: 70vw 0; }
+@media (prefers-reduced-motion: no-preference) {
+    .sky-cloud { animation: drift 60s linear infinite; }
+    .sky-cloud:nth-of-type(5) { animation-duration: 90s; animation-delay: -42s; }
+    .sky-cloud:nth-of-type(6) { animation-duration: 74s; animation-delay: -18s; }
+    @media (min-width: 900px) { .sky-cloud { animation-duration: 130s !important; } }
+    .sky-sun::after { animation: breathe 5s ease-in-out infinite; }
+    body:not(.is-checking) .sky-sun { animation: sunUp 1.8s var(--ease); }
+    .sky[data-kind="night"] .sky-stars { animation: twinkle 3.4s ease-in-out infinite; }
+    .sky-stars:nth-of-type(2) { animation-delay: -1.1s !important; }
+    .sky-stars:nth-of-type(3) { animation-delay: -2.3s !important; }
+}
+@keyframes drift { from { translate: -70px 0; } to { translate: 100vw 0; } }
+@keyframes breathe { 50% { scale: 1.18; opacity: 0.36; } }
+@keyframes twinkle { 50% { opacity: 0.35; } }
+@keyframes sunUp { from { translate: 0 calc(var(--sun-height) - 20px); opacity: 0.4; } }
+
+/* --- Motion (motion.js starts these; what's drawn for a moment, like the rings, is styled here too) --- */
+@supports not (transition-timing-function: linear(0, 1)) { :root { --spring: cubic-bezier(0.34, 1.56, 0.64, 1); --spring-soft: cubic-bezier(0.3, 1.2, 0.5, 1); } }
+/* A tap: rings going out from the finger */
+.ring { position: fixed; inset: auto; z-index: 200; width: 18px; height: 18px; margin: -9px 0 0 -9px; padding: 0; border: 2.5px solid; border-radius: 50%; background: none; opacity: 0; pointer-events: none; overflow: visible; animation: ring 0.75s cubic-bezier(0.1, 0.6, 0.3, 1); }
+@keyframes ring { from { opacity: 0.75; scale: 0.4; } to { opacity: 0; scale: 6; } }
+/* A card's outline, while it's drawn */
+.card-line { position: absolute; top: -2px; left: -2px; width: calc(100% + 4px); height: calc(100% + 4px); overflow: visible; pointer-events: none; }
+/* Pop-ups grow out of what was tapped (--from) and shrink back into it. (.photo-viewer has its own) */
+:where(dialog:not(.photo-viewer)) {
+    position: fixed; inset-block: 0; z-index: 90; opacity: 0; scale: 0.3; transform-origin: var(--from, 50% 100%); transition: var(--move);
+    --move: opacity 0.22s ease-in var(--stay, 0s), scale 0.28s cubic-bezier(0.5, 0, 0.9, 0.5) var(--stay, 0s), display 0.28s allow-discrete var(--stay, 0s), overlay 0.28s allow-discrete var(--stay, 0s);
+}
+:where(dialog:not(.photo-viewer)[open]) { opacity: 1; scale: 1; --move: opacity 0.18s ease, scale 0.55s var(--spring-soft), display 0.55s allow-discrete, overlay 0.55s allow-discrete; }
+@starting-style { :where(dialog:not(.photo-viewer)[open]) { opacity: 0; scale: 0.3; } }
+dialog.ui-pop[open] { --move: opacity 0.18s ease, scale 0.6s var(--spring), display 0.6s allow-discrete, overlay 0.6s allow-discrete; }
+dialog::backdrop { opacity: 0; transition: opacity 0.28s ease, display 0.28s allow-discrete, overlay 0.28s allow-discrete; }
+dialog[open]::backdrop { opacity: 1; }
+@starting-style { dialog[open]::backdrop { opacity: 0; } }
+dialog:not([open]) { pointer-events: none; }
+dialog.is-picked { --stay: 0.2s; }
+dialog.is-done { --stay: 0.65s; }
+/* A menu's next month, or its next view, slides in */
+.ui-days, .ui-jumps { animation: slideIn 0.3s var(--ease); }
+@keyframes slideIn { from { opacity: 0; translate: 14px 0; } }
+/* A button that's working becomes a wheel, then a check */
+:is(button, .btn):is(.is-loading, .is-saved) { position: relative; clip-path: inset(0 calc(50% - 24px) round 24px); color: transparent !important; opacity: 1 !important; }
+:is(button, .btn).is-loading > :is(.btn-spinner, .spinner) { position: absolute; inset: 0; width: 22px; height: 22px; margin: auto; border: 2.5px solid var(--on-accent); border-top-color: transparent; }
+:is(button, .btn).is-loading > svg { visibility: hidden; }
+:is(.btn-secondary, .btn-danger).is-loading { background: var(--pale) !important; }
+:is(.btn-secondary, .btn-danger).is-loading > :is(.btn-spinner, .spinner) { border-color: var(--accent-text); border-top-color: transparent; }
+:is(button, .btn).is-saved { border-color: var(--green) !important; background: var(--green) !important; }
+.is-saved > *:not(.saved-check) { visibility: hidden; }
+.is-saved > .saved-check { position: absolute; inset: 0; width: 24px; height: 24px; margin: auto; color: var(--white); }
+/* What its own button closes folds up first */
+[hidden].is-folding { display: block !important; }
+/* Celebrations */
+.confetti-canvas { position: fixed; inset: 0; z-index: 102; width: 100%; height: 100%; pointer-events: none; }
+.big-words { position: fixed; inset: 0; z-index: 101; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; background: rgba(23, 41, 72, 0.86); color: var(--white); text-align: center; animation: fadeIn 0.3s ease; transition: opacity 0.35s ease; }
+.big-words.is-leaving { opacity: 0; }
+.big-words svg { width: 96px; height: 96px; }
+.big-words b { font-size: clamp(2.4rem, 11vw, 4rem); font-weight: 700; line-height: 1.05; animation: wordsIn 0.8s var(--spring) 0.25s backwards; }
+.big-words span { max-width: 26ch; font-size: 1.15rem; animation: fadeIn 0.5s ease 0.7s backwards; }
+@keyframes wordsIn { from { opacity: 0; scale: 0.3; } }
+/* From one page of the portal to the next: the bar stays, the rest slides, and the loading animation runs under the bar and the
+   page's name in place of its full blue screen */
+.is-moving body.is-checking > :is(.top-bar, .page-head, .sky) { visibility: visible; }
+.is-moving .page-loader { z-index: 1; background: none; color: var(--blue); padding-top: 120px; }
+.is-moving .page-loader .loader-bar { background: rgba(34, 77, 132, 0.16); }
+.is-moving .page-loader .loader-bar::before { background: var(--blue); }
+@media (prefers-reduced-motion: no-preference) {
+    @view-transition { navigation: auto; }
+    .top-bar { view-transition-name: bar; }
+    ::view-transition-group(bar), ::view-transition-old(bar), ::view-transition-new(bar) { animation: none; }
+    ::view-transition-old(bar) { display: none; }
+    ::view-transition-group(bar) { z-index: 2; }
+    ::view-transition-group(address) { z-index: 1; animation-duration: 0.5s; animation-timing-function: var(--spring-soft); }
+    ::view-transition-old(root) { animation: pageOut 0.38s var(--ease) both; }
+    ::view-transition-new(root) { animation: pageIn 0.38s var(--ease) both; }
+    :root:active-view-transition-type(back)::view-transition-old(root) { animation-name: pageOutBack; }
+    :root:active-view-transition-type(back)::view-transition-new(root) { animation-name: pageInBack; }
+}
+@keyframes pageOut { to { opacity: 0; translate: -28% 0; } }
+@keyframes pageIn { from { translate: 100% 0; } }
+@keyframes pageOutBack { to { translate: 100% 0; } }
+@keyframes pageInBack { from { opacity: 0; translate: -28% 0; } }
+:root:active-view-transition-type(back)::view-transition-old(root) { z-index: 1; }
+
 @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { transition-duration: 0s !important; }
-    dialog, dialog::backdrop, .loader-badge.is-morphing .loader-icon, .page-loader-text.is-entering { animation: none !important; }
+    *, *::before, *::after, ::backdrop { transition-duration: 0s !important; transition-delay: 0s !important; }
+    .ui-days, .ui-jumps, .big-words, .big-words * { animation: none; }
+    .loader-badge.is-morphing .loader-icon, .page-loader-text.is-entering { animation: none !important; }
     .spinner, .loader-bar::before { animation-duration: 3s; }
 }

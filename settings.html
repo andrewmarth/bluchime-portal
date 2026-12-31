@@ -16,12 +16,15 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});</script>
     <script src="/app-gate.js"></script>
+    <script src="/motion.js"></script>
     <script type="module" src="/inputs.js"></script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400..700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400..700&family=Barlow+Condensed:wght@600&display=swap" rel="stylesheet">
 
+    <!-- (nothing is drawn until this is there, so one page can slide over another: motion.js) -->
+    <link rel="expect" href="#page-head" blocking="render">
     <link rel="stylesheet" href="/bluchime.css">
     <style>
         /* Admin cards: a summary, then the rest under the card's button */
@@ -453,15 +456,13 @@
 
     <header class="top-bar">
         <div class="top-bar-in">
-            <a href="/" aria-label="BluChime, brokered by Compass"><img src="/images/bluchime-combined-white.svg" alt="" width="157" height="42"></a>
-            <div class="top-actions">
-                <a href="/" class="bar-btn icon-only" aria-label="Back" title="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></a>
-                <button type="button" class="bar-btn" id="sign-out">Sign Out</button>
-            </div>
+            <a href="/" class="bar-btn" id="back-link" aria-label="Back" title="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></a>
+            <a href="/" class="brand"><img src="/images/bluchime-logo-white.svg" alt="BluChime" width="150" height="24"><span>BROKERED BY COMPASS</span></a>
+            <a href="/settings" class="bar-btn" aria-current="page" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></a>
         </div>
     </header>
 
-    <div class="page-head">
+    <div class="page-head" id="page-head">
         <h1>Settings</h1>
         <p>Keep your information up to date.</p>
     </div>
@@ -527,6 +528,19 @@
                 <a class="btn" href="tel:4806521330" aria-label="Call 480.652.1330"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>Call</a>
                 <a class="btn" href="sms:4806521330" aria-label="Text 480.652.1330"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Text</a>
             </div>
+        </section>
+
+        <!-- (only on phones that can vibrate, and for this phone only) -->
+        <section class="main-card reveal" id="vibration-card" hidden>
+            <h2>Vibration</h2>
+            <p class="muted">A short buzz when something saves, a task is done, or there's big news. Only on this phone.</p>
+            <label class="llc-none"><input type="checkbox" id="vibration-on"><span>Vibrate on this phone</span></label>
+        </section>
+
+        <section class="main-card reveal" id="sign-out-card">
+            <h2>Sign Out</h2>
+            <p class="muted">You'll need a new text code to sign in again on this device.</p>
+            <button type="button" class="btn" id="sign-out">Sign Out</button>
         </section>
 
         </div>
@@ -941,6 +955,12 @@
         const closeBtn = document.getElementById('close-dialog');
         const formMsg = document.getElementById('form-message');
         const signOutBtn = document.getElementById('sign-out');
+        // Back goes to the page this one was opened from (not to the pages opened from here: their Back comes here), else home
+        try {
+            const from = new URL(document.referrer || location.href);
+            if (from.origin === location.origin && !/^\/(settings|contract-templates|bluchimesign-admin|login|signup)\b/.test(from.pathname)) sessionStorage.setItem('settingsBack', from.pathname + from.search);
+            document.getElementById('back-link').href = sessionStorage.getItem('settingsBack') || '/';
+        } catch (err) { /* no storage: Back goes home */ }
 
         const findValue = (row, name) => (Object.entries(row || {}).find(([k]) => k.toLowerCase() === name) || [])[1] || '';
         let profile = { firstName: '', lastName: '', preferred: '', email: '' };
@@ -963,6 +983,13 @@
         const PENCIL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg>';
         const PLUS_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v8"/><path d="M8 12h8"/></svg>';
         const WARN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>';
+        const vibration = document.getElementById('vibration-on');
+        document.getElementById('vibration-card').hidden = !motion.canBuzz;
+        vibration.checked = !motion.buzzOff();
+        vibration.addEventListener('change', () => {
+            try { localStorage.setItem('vibration', vibration.checked ? 'on' : 'off'); } catch (err) { console.error(err); }
+            motion.buzz();
+        });
         function setLineButton(btn, hasData, what) {
             btn.classList.toggle('is-start', !hasData);
             btn.innerHTML = hasData ? PENCIL_ICON : '<span class="start-text">Add</span>' + PLUS_ICON;
@@ -4056,6 +4083,7 @@
 
             signOutBtn.addEventListener('click', async () => {
                 signOutBtn.disabled = true;
+                signOutBtn.classList.add('is-loading');
                 await signOut(auth);
             });
         }

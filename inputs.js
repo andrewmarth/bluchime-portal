@@ -39,10 +39,9 @@ dialog.ui-pop.ui-pop {
     border: none; border-radius: 16px; background: var(--white); color: var(--ink); font-size: 1rem; box-shadow: var(--lift);
 }
 dialog.ui-pop.is-keyboard { max-height: calc(var(--kb-visible, 100dvh) - 24px) !important; }
-dialog.ui-pop[open] { display: flex; flex-direction: column; animation: ui-pop 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+dialog.ui-pop { flex-direction: column; }
+dialog.ui-pop[open] { display: flex; }
 dialog.ui-pop::backdrop { background: var(--shade); }
-@keyframes ui-pop { from { opacity: 0; transform: scale(0.94); } }
-@media (prefers-reduced-motion: reduce) { dialog.ui-pop[open] { animation: none; } }
 .ui-pop :is(button, input) { font: inherit; color: inherit; }
 .ui-pop button { border: none; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .ui-pop button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
