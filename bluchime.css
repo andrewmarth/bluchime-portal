@@ -362,6 +362,8 @@ main.sign-in { position: relative; justify-content: center; align-items: center;
 .sky-cloud { left: 0; bottom: 100px; opacity: var(--cloud); translate: 12vw 0; }
 .sky-cloud:nth-of-type(5) { bottom: 84px; translate: 46vw 0; }
 .sky-cloud:nth-of-type(6) { bottom: 118px; translate: 70vw 0; }
+/* Phones: the greeting reaches lower, so the clouds stay under it */
+@media (max-width: 599px) { .sky-cloud { bottom: 92px; } .sky-cloud:nth-of-type(5) { bottom: 70px; } .sky-cloud:nth-of-type(6) { bottom: 82px; } }
 @media (prefers-reduced-motion: no-preference) {
     .sky-cloud { animation: drift 60s linear infinite; }
     .sky-cloud:nth-of-type(5) { animation-duration: 90s; animation-delay: -42s; }
