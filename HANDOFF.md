@@ -64,7 +64,11 @@ Signing works from only one address at a time, so nobody can sign between steps 
 14. [ ] Clients with the old app on their phone delete it and add the new one, and everyone signs in again once: sign-ins don't carry over to a new address.
 15. [ ] Take `portal.andrewmarth.com/*` off the Maps key and out of the API's `ORIGINS`, and change the address in az-ho.me's README. Keep the domain itself: old links go through it.
 
-**To go back:** move `portal-api` and `documenso` to the revisions from step 6, and revert the old repo's moved page.
+**To go back to before the launch:** move `portal-api` and `documenso` to the revisions from step 6, and revert the old repo's moved page.
+
+## Shipped since launch
+
+- **2026-12-31, motion, sky and the logo-only bar:** pages `20a635d`, `portal-api-00167-rz5`, BluChimeSign `documenso-00043-dol` (image `marthsign:v2.21.1-bluchime2`, only its bar changed), bluchime-website `71b0b6a`, andrew-marth-portal `aed3ae4`. To go back, move all of it together (the signing screen's bar and `sign.html` talk to each other): `portal-api-00166-8mt`, `documenso-00025-5kw` with the `marthsign` tag, and revert those commits.
 
 ## Before a second agent joins
 
