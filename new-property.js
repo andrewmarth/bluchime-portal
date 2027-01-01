@@ -30,13 +30,13 @@ const ADDRESS_CSS = `
 .property-dialog .addr-option.is-active, .property-dialog .addr-option:active { background: var(--pale); }
 @media (hover: hover) { .property-dialog .addr-option:hover { background: var(--pale); } }
 .property-dialog .addr-credit { padding: 4px 12px 2px 12px; font-size: 0.7rem; opacity: 0.55; text-align: right; }
-.property-dialog .addr-selected { display: flex; align-items: center; gap: 8px; margin: 10px 0 0 8px; font-weight: 600; color: var(--blue); }
+.property-dialog .addr-selected { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; font-weight: 600; color: var(--blue); }
 .property-dialog .addr-selected[hidden] { display: none; }
 .property-dialog .addr-selected svg { width: 18px; height: 18px; flex-shrink: 0; color: var(--blue); }
 .property-dialog .addr-manual { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; margin-top: 4px; }
 .property-dialog .addr-manual[hidden] { display: none; }
 .property-dialog .addr-toggle {
-    margin: 10px 0 0 6px; padding: 4px 0; border: none; background: none; cursor: pointer;
+    min-height: 44px; margin: 0; padding: 4px 0; border: none; background: none; cursor: pointer;
     font-family: inherit; font-size: 0.9rem; font-weight: 600; color: var(--blue); text-decoration: underline; text-underline-offset: 3px;
 }
 @media (max-width: 600px) {

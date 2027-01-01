@@ -61,34 +61,36 @@ export const monthlyDebts = row => DEBT_TYPES.reduce((sum, t) => sum + (String(g
 const CSS = `
 .income-dialog {
     margin: auto; width: calc(100% - 40px); max-width: 640px; padding: 0;
-    border: none; border-radius: 16px; box-shadow: var(--lift);
+    border: none; border-radius: var(--r-card); box-shadow: var(--lift);
     background: var(--white); color: var(--ink); overflow: visible;
 }
 .income-dialog::backdrop { background: var(--shade); }
 .income-dialog .income-form { display: flex; flex-direction: column; max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px); }
-.income-dialog .dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 6px; padding: 26px 28px 0 28px; }
-.income-dialog .dialog-head h2 { font-size: 1.6rem; line-height: 1.15; }
+.income-dialog .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; padding: 20px 28px 0; }
+.income-dialog .dialog-head h2 { font-size: 1.4rem; line-height: 1.2; }
 .income-dialog .close-btn {
-    flex: 0 0 auto; width: 40px; height: 40px; margin: -4px -6px 0 0;
+    flex: 0 0 auto; width: 44px; height: 44px; margin: 0;
     display: inline-flex; align-items: center; justify-content: center;
     border: none; border-radius: 50%; background: var(--pale); color: var(--ink); cursor: pointer;
 }
 .income-dialog .close-btn svg { width: 18px; height: 18px; }
-.income-dialog .muted { opacity: 0.75; font-size: 0.95rem; padding: 0 28px; margin-bottom: 12px; }
-.income-dialog .dialog-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 28px 8px 28px; border-top: 1px solid var(--line); }
-.income-dialog .dialog-foot { padding: 14px 28px 22px 28px; border-top: 1px solid var(--line); background: var(--white); border-radius: 0 0 16px 16px; }
+.income-dialog .muted { font-size: 0.95rem; padding: 0 28px; margin: -4px 0 16px; }
+.income-dialog .dialog-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px 28px; border-top: 1px solid var(--line); }
+.income-dialog .dialog-foot { padding: 16px 28px 20px; border-top: 1px solid var(--line); background: var(--white); border-radius: 0 0 var(--r-card) var(--r-card); }
 .income-dialog .total-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-weight: 600; }
 .income-dialog .total-row .total-value { font-size: 1.35rem; color: var(--blue); }
-.income-dialog .form-message { min-height: 1.4em; margin: 12px 4px 0 4px; font-size: 0.92rem; font-weight: 600; color: var(--red); }
+.income-dialog .form-message { min-height: 1.4em; margin: 0 0 12px; font-size: 0.92rem; font-weight: 600; color: var(--red); }
 .income-dialog .form-message:empty { min-height: 0; margin: 0; }
-.income-dialog .form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+.income-dialog .form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 0; }
+.income-dialog .total-row + .form-message + .form-actions, .income-dialog .total-row + .form-actions { margin-top: 12px; }
 .income-dialog .btn { font-family: inherit; font-size: 1rem; cursor: pointer; gap: 8px; }
 .income-dialog .btn:disabled { opacity: 0.65; cursor: wait; transform: none; }
 .income-dialog .btn-spinner { display: none; width: 16px; height: 16px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.35); border-top-color: var(--white); animation: spin 0.8s linear infinite; }
 .income-dialog .btn.is-loading .btn-spinner { display: inline-block; }
 
-.income-dialog .income-section { border: none; padding: 20px 0 22px 0; border-bottom: 1px solid var(--line); }
-.income-dialog .income-section:last-child { border-bottom: none; }
+.income-dialog .income-section { border: none; padding: 20px 0; border-bottom: 1px solid var(--line); }
+.income-dialog .income-section:first-child { padding-top: 0; }
+.income-dialog .income-section:last-child { padding-bottom: 0; border-bottom: none; }
 .income-dialog .section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; }
 .income-dialog .section-head h3 { font-size: 1.2rem; }
 .income-dialog .section-total { font-size: 0.9rem; font-weight: 600; color: var(--blue); white-space: nowrap; }
@@ -115,27 +117,27 @@ const CSS = `
 .income-dialog .income-section[data-mode]:not([data-mode="edit"]) .section-total { display: none; }
 .income-dialog .income-section.is-locked .ie-locked { display: flex; }
 .income-dialog .income-section.is-edited .ie-edited { display: flex; }
-.income-dialog .ie-card { display: flex; align-items: center; gap: 12px; padding: 14px 14px 14px 18px; border-radius: var(--r); background: var(--white); border: 1px solid var(--line); }
+.income-dialog .ie-card { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: var(--r-box); background: var(--tint); }
 .income-dialog .ie-card-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
 .income-dialog .ie-card-title { font-size: 1.1rem; font-weight: 600; overflow-wrap: anywhere; }
-.income-dialog .ie-card-sub { font-size: 0.85rem; opacity: 0.7; }
+.income-dialog .ie-card-sub { font-size: 0.85rem; color: var(--muted); }
 .income-dialog .ie-card-amount { flex: 0 0 auto; font-weight: 600; color: var(--blue); white-space: nowrap; }
 .income-dialog .ie-add {
     align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 10px 16px;
-    border: 1px dashed var(--line-strong); border-radius: var(--r); background: var(--white);
+    border: 1.5px dashed var(--line-strong); border-radius: var(--r-box); background: var(--white);
     font-family: inherit; font-size: 1rem; font-weight: 600; color: var(--blue); text-align: left; cursor: pointer;
 }
 .income-dialog .ie-add span.ie-plus { width: 34px; height: 34px; flex-shrink: 0; border-radius: 50%; background: var(--blue); color: var(--white); display: flex; align-items: center; justify-content: center; }
 .income-dialog .ie-add svg { width: 18px; height: 18px; }
 @media (hover: hover) { .income-dialog .ie-add:not(:disabled):hover { border-color: var(--blue); } }
 .income-dialog .ie-edit {
-    flex: 0 0 auto; width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center;
-    border: 1px solid var(--line-strong); border-radius: 50%; background: var(--white); color: var(--blue); cursor: pointer;
+    flex: 0 0 auto; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center;
+    border: 1.5px solid var(--edge); border-radius: 12px; background: var(--white); color: var(--blue); cursor: pointer;
 }
 .income-dialog .ie-edit svg { width: 17px; height: 17px; }
 @media (hover: hover) { .income-dialog .ie-edit:not(:disabled):hover { background: var(--blue); color: var(--white); } }
 .income-dialog .ie-edit:disabled, .income-dialog .ie-add:disabled { opacity: 0.45; cursor: not-allowed; }
-.income-dialog .ie-locked { align-items: center; gap: 8px; margin: 10px 0 0 4px; font-size: 0.85rem; font-style: italic; opacity: 0.75; }
+.income-dialog .ie-locked { align-items: center; gap: 8px; margin: 10px 0 0; font-size: 0.85rem; font-style: italic; color: var(--muted); }
 .income-dialog .ie-locked svg, .income-dialog .ie-edited svg { width: 16px; height: 16px; flex-shrink: 0; }
 .income-dialog .ie-edited { align-items: flex-start; gap: 8px; margin-top: 10px; padding: 10px 14px; border-radius: var(--r); background: var(--pale); border: 1px dashed rgba(34, 77, 132, 0.12); font-size: 0.88rem; font-weight: 600; }
 .income-dialog .ie-edited svg { color: var(--blue); margin-top: 2px; }
@@ -151,7 +153,7 @@ const CSS = `
 .income-dialog .type-fields[hidden] { display: none; }
 /* Extra pay: a Yes/No question, then (on Yes) its inputs */
 .income-dialog .ie-yn { grid-column: 1 / -1; }
-.income-dialog .ie-q { font-size: 0.9rem; font-weight: 600; margin: 0 0 6px 0; }
+.income-dialog .ie-q { font-size: 0.92rem; font-weight: 500; margin: 0 0 6px 0; }
 .income-dialog .type-picker.yes-no { grid-template-columns: 1fr 1fr; margin-bottom: 0; }
 .income-dialog .ie-extra { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
 .income-dialog .ie-extra[hidden] { display: none; }
@@ -170,10 +172,10 @@ const CSS = `
 .income-dialog .ie-add-entry[hidden] { display: none; }
 @media (hover: hover) { .income-dialog .ie-add-entry:hover { border-color: var(--blue); } }
 .income-dialog .ie-optional { font-weight: normal; opacity: 0.6; }
-.income-dialog .field-help { margin: -6px 0 0 8px; font-size: 0.82rem; opacity: 0.7; }
+.income-dialog .field-help { margin: -6px 0 0; font-size: 0.86rem; color: var(--muted); }
 .income-dialog .span-2 { grid-column: 1 / -1; }
-.income-dialog .sub-label { grid-column: 1 / -1; margin: 6px 0 -4px 6px; font-size: 0.78rem; font-weight: 600; color: var(--blue); }
-.income-dialog .field label { display: block; font-size: 0.9rem; font-weight: 600; margin: 0 0 6px 0; }
+.income-dialog .sub-label { grid-column: 1 / -1; margin: 6px 0 -4px; font-size: 1rem; font-weight: 600; }
+.income-dialog .field label { display: block; font-size: 0.92rem; font-weight: 500; margin: 0 0 6px 0; }
 .income-dialog .field input, .income-dialog .field select {
     width: 100%; min-height: 54px; padding: 12px 16px;
     border: 1px solid var(--line-strong); border-radius: var(--r); background-color: var(--white);
@@ -192,12 +194,12 @@ const CSS = `
 
 /* Phones: slides up from the bottom */
 @media (max-width: 600px) {
-    .income-dialog { width: 100%; max-width: none; margin: auto 0 0 0; border-radius: 16px 16px 0 0; box-shadow: none; }
+    .income-dialog { width: 100%; max-width: none; margin: auto 0 0 0; border-radius: var(--r-card) var(--r-card) 0 0; box-shadow: none; }
     .income-dialog .income-form { max-height: 92vh; max-height: 92dvh; }
-    .income-dialog .dialog-head { padding: 22px 20px 0 20px; }
+    .income-dialog .dialog-head { padding: 16px 20px 0; }
     .income-dialog .muted { padding: 0 20px; }
-    .income-dialog .dialog-scroll { padding: 4px 20px 8px 20px; }
-    .income-dialog .dialog-foot { padding: 12px 20px calc(env(safe-area-inset-bottom, 0px) + 16px) 20px; border-radius: 0; }
+    .income-dialog .dialog-scroll { padding: 20px; }
+    .income-dialog .dialog-foot { padding: 14px 20px calc(env(safe-area-inset-bottom, 0px) + 20px); border-radius: 0; }
     .income-dialog .type-fields { grid-template-columns: 1fr; }
     .income-dialog .ie-extra, .income-dialog .ie-debt-group .ie-extra, .income-dialog .ie-debt-entry { grid-template-columns: 1fr; }
     .income-dialog .ie-debt-group { padding: 14px 12px; }

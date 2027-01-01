@@ -28,9 +28,12 @@
     <link rel="stylesheet" href="/bluchime.css">
     <style>
         /* --- Cash flow list --- */
-        .flow-list { list-style: none; margin-top: 6px; }
-        .flow-row { display: flex; align-items: center; gap: 14px; padding: 14px 2px; border-bottom: 1px solid var(--line); }
-        .flow-row:last-child { border-bottom: none; }
+        #flow { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
+        .flow-now { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        #flow .is-loss { color: var(--red); }
+        .flow-list { list-style: none; }
+        .flow-row { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+        .flow-row:last-child { padding-bottom: 0; border-bottom: none; }
         .flow-date { flex: 0 0 auto; width: 52px; text-align: center; line-height: 1.1; }
         .flow-date .m { display: block; font-size: 0.92rem; font-weight: 500; color: var(--muted); }
         .flow-date .d { display: block; font-size: 1.45rem; font-weight: 600; }
@@ -43,34 +46,37 @@
         .flow-balance { flex: 0 0 auto; text-align: right; font-weight: 500; white-space: nowrap; }
         .flow-row.is-low .flow-balance { color: var(--red); }
         /* Spending Budget rows: set apart, so money set aside stands out from other expenses */
-        .flow-row.is-savings { margin: 6px 0; padding: 14px 12px; border: 1px solid var(--note-line); border-radius: var(--r); background: var(--note); }
+        .flow-row.is-savings { margin: 8px 0; padding: 12px; border: none; border-radius: 12px; background: var(--note); }
+        .flow-row:has(+ .is-savings) { border-bottom: none; }
+        .flow-row.is-savings:last-child { margin-bottom: 0; }
         .flow-row.is-savings .flow-change.is-out { color: var(--note-text); }
         .flow-tag { display: inline-block; align-self: flex-start; margin-bottom: 4px; padding: 2px 9px; border-radius: 999px; background: var(--accent); color: var(--white); font-size: 0.92rem; font-weight: 500; }
-        .flow-change-line { display: flex; align-items: baseline; gap: 8px; }
+        /* What it adds or takes: a field with a pencil where it can be changed (its tap area reaches past it) */
+        .flow-val { position: relative; align-self: flex-start; min-height: 36px; margin-top: 6px; padding: 4px 10px; border-radius: 10px; }
+        .flow-val::after { content: ''; position: absolute; inset: -5.5px; }
         /* Line items under a transaction, and who a split is with */
         .flow-note { font-size: 0.82rem; color: var(--muted); }
-        .flow-lines { list-style: none; max-width: 280px; margin: 4px 0 2px; padding: 0 0 0 10px; border-left: 1px solid var(--line); font-size: 0.82rem; }
+        .flow-lines { list-style: none; max-width: 280px; margin: 4px 0 2px; padding: 0 0 0 10px; border-left: 2px solid var(--rule); font-size: 0.82rem; }
         .flow-lines li { display: flex; justify-content: space-between; gap: 10px; }
         .flow-lines li span:first-child { overflow-wrap: anywhere; color: var(--muted); }
         .flow-lines li span:last-child { white-space: nowrap; }
         .tx-date-note { margin: 0 0 10px; font-size: 0.85rem; color: var(--muted); grid-column: 1 / -1; }
-        .flow-add { position: absolute; top: -1px; right: 20px; transform: translateY(-50%); display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: none; border-radius: 50%; background: var(--accent); color: var(--on-accent); cursor: pointer; }
+        .flow-add { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: none; border-radius: 50%; background: var(--accent); color: var(--on-accent); cursor: pointer; }
         @media (hover: hover) { .flow-add:hover { background: var(--accent-dark); } }
         .flow-add svg { width: 22px; height: 22px; }
         .flow-add:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
         /* Catch up (stale balance / past transactions) */
-        .flow-catchup { margin-top: 4px; padding: 24px 20px; border-radius: var(--r); background: var(--bg); border: 1px dashed var(--line-strong); text-align: center; }
+        .flow-catchup { padding: 24px 20px; border-radius: var(--r-box); background: var(--tint); text-align: center; }
         .flow-catchup-title { font-size: 1.25rem; font-weight: 600; margin-bottom: 6px; }
         .flow-catchup-text { margin-bottom: 16px; color: var(--muted); }
-        .catchup-dialog .cu-step { margin: 0 0 12px 6px; font-size: 0.92rem; font-weight: 500; color: var(--muted); }
+        .catchup-dialog .cu-step { margin: 0 0 12px; font-size: 0.92rem; font-weight: 500; color: var(--muted); }
         .catchup-dialog .cu-step:empty { display: none; }
-        .catchup-dialog .cu-q { font-size: 1.25rem; font-weight: 600; margin: 0 0 4px 6px; }
-        .catchup-dialog .cu-help { margin: 0 0 16px 6px; font-size: 0.92rem; color: var(--muted); }
-        .catchup-dialog .cu-tx { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; padding: 14px 16px; border-radius: var(--r); background: var(--bg); }
-        .catchup-dialog .cu-note { margin: 10px 0 0 6px; font-size: 0.88rem; color: var(--muted); }
+        .catchup-dialog .cu-q { font-size: 1.25rem; font-weight: 600; margin: 0 0 4px; }
+        .catchup-dialog .cu-help { margin: 0 0 16px; font-size: 0.92rem; color: var(--muted); }
+        .catchup-dialog .cu-tx { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; padding: 14px 16px; border-radius: var(--r-box); background: var(--tint); }
+        .catchup-dialog .cu-note { margin: 10px 0 0; font-size: 0.88rem; color: var(--muted); }
         .catchup-dialog .cu-when { margin-top: 16px; }
         .catchup-dialog .form-actions .btn { min-width: 140px; }
-        .flow-edit { padding: 2px 4px; border: none; background: none; cursor: pointer; font-family: inherit; font-size: 0.8rem; font-weight: 500; color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; }
         /* Edit pop-up (styled by the shared income pop-up styles) */
         .tx-dialog { max-width: 480px; }
         .rh-box { position: relative; }
@@ -79,48 +85,31 @@
         .rh-box[data-suffix]::after { content: attr(data-suffix); right: 20px; }
         .rh-box[data-prefix] input { padding-left: 36px; }
         .rh-box[data-suffix] input { padding-right: 40px; }
-        .rh-help { margin: 6px 0 0 8px; font-size: 0.8rem; color: var(--muted); }
-        .rh-note { margin: 16px 4px 0 4px; }
+        .rh-help { margin: 6px 0 0 0; font-size: 0.86rem; color: var(--muted); }
+        .rh-note { margin-top: 16px; }
+        .rh-form .form-message:empty { display: none; }
+        .rh-form .form-actions { margin-top: 16px; }
         .rh-form .form-message.is-ok { color: var(--accent-text); }
         .field input.is-invalid { border-color: var(--red); }
         @media (max-width: 600px) { .rh-form .form-grid { grid-template-columns: 1fr; } }
-        .tx-dialog .dialog-scroll { padding-top: 18px; padding-bottom: 18px; }
         .tx-dialog .type-fields { grid-template-columns: 1fr; }
-        .tx-dialog .ie-q { font-size: 0.9rem; font-weight: 500; margin: 0 0 8px 6px; }
+        .tx-dialog .ie-q { font-size: 0.92rem; font-weight: 500; margin: 0 0 6px; }
         .tx-dialog .form-actions .tx-delete { margin-right: auto; background: var(--white); color: var(--red); border-color: var(--red); }
         @media (hover: hover) { .tx-dialog .form-actions .tx-delete:hover { background: var(--red-pale); } }
         @media (max-width: 600px) { .tx-dialog .form-actions .tx-delete { margin-right: 0; } }
         .tx-dialog [data-confirm-delete] { background: var(--red); }
         @media (hover: hover) { .tx-dialog [data-confirm-delete]:hover { background: var(--red); } }
-        /* One section per month */
-        .flow-month + .flow-month { margin-top: 18px; }
-        .flow-month-title { display: flex; align-items: center; padding: 0 2px 6px 2px; margin-top: 18px; border-bottom: 1px solid var(--line-strong); font-size: 0.92rem; font-weight: 500; color: var(--muted); }
-        .flow-sub { font-size: 0.85rem; color: var(--muted); }
-        /* The current balance: always the first line, set apart */
-        .flow-row.is-balance { margin: 4px 0 6px 0; padding: 16px 18px; border: none; border-radius: var(--r); background: var(--accent); color: var(--on-accent); flex-wrap: wrap; }
-        .flow-row.is-balance .flow-balance { font-size: 1.5rem; color: var(--on-accent); }
-        .flow-row.is-balance :is(.flow-date .m, .flow-date .y, .flow-sub, .flow-update-balance, .flow-budget-amount) { color: inherit; }
-        .flow-row.is-balance .flow-update-balance { margin-top: 2px; padding-left: 0; }
-        .flow-budget { flex: 1 0 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 2px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.35); }
-        .flow-budget > span:first-child { display: flex; flex-direction: column; min-width: 0; }
-        .flow-budget-label { font-weight: 500; }
-        .flow-budget-amount { flex: 0 0 auto; font-size: 1.5rem; font-weight: 600; color: var(--accent-text); white-space: nowrap; }
-        .flow-budget-amount.is-low { color: var(--red); }
-        .flow-budget + .flow-budget { margin-top: 0; }
-        .flow-budget .flow-update-balance { align-self: flex-start; }
+        .flow-sub { font-size: 0.86rem; color: var(--muted); }
         /* Below $0 only on paper: the savings allocation set aside so far still covers it */
         .flow-row.is-covered .flow-balance { color: var(--note-text); }
         .flow-cut-note { display: block; margin-top: 6px; padding: 6px 10px; border-radius: 10px; background: var(--note); color: var(--note-text); font-size: 0.8rem; line-height: 1.35; }
         .flow-covered-note { display: block; margin-top: 6px; padding: 6px 10px; border-radius: 10px; background: var(--note); color: var(--note-text); font-size: 0.8rem; line-height: 1.35; }
-        .flow-empty { padding: 16px 18px; border-radius: var(--r); background: var(--bg); border: 1px dashed var(--line-strong); text-align: center; color: var(--muted); }
+        .flow-empty { padding: 16px; border-radius: var(--r-box); background: var(--tint); text-align: center; color: var(--muted); }
         .flow-message { text-align: center; padding: 10px 0; }
         @media (max-width: 600px) {
-            .flow-row { gap: 10px; padding: 12px 0; }
+            .flow-row { gap: 10px; }
             .flow-date { width: 44px; }
             .flow-date .d { font-size: 1.25rem; }
-            .flow-row.is-balance { padding: 14px; }
-            .flow-row.is-balance .flow-balance { font-size: 1.3rem; }
-            .flow-budget-amount { font-size: 1.3rem; }
         }
     </style>
 </head>
@@ -148,16 +137,13 @@
 
     <main>
         <section class="main-card admin-card reveal">
-            <h2>Transactions</h2>
-            <button type="button" class="flow-add" id="flow-add" aria-label="Add income or expense" hidden>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-            </button>
+            <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16"/><path d="m4 17 3 3 3-3"/><path d="M17 20V4"/><path d="m14 7 3-3 3 3"/></svg></span><h2>Transactions</h2><button type="button" class="flow-add" id="flow-add" aria-label="Add income or expense" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button></div>
             <div id="flow"></div>
         </section>
 
         <!-- Roadhouse Paycheck Settings: what every Roadhouse Paycheck is worked out from -->
         <section class="main-card admin-card reveal" id="roadhouse-card" hidden>
-            <h2>Roadhouse Paycheck Settings</h2>
+            <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10"/><path d="M18 7h2"/><path d="M4 17h2"/><path d="M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></span><h2>Roadhouse Paycheck Settings</h2></div>
             <p class="muted">Each Roadhouse Paycheck is worked out from these. Saving updates the paychecks you haven’t been paid yet.</p>
             <form class="rh-form" id="roadhouse-form" novalidate>
                 <div class="form-grid">
@@ -186,6 +172,7 @@
         import { openCumForm, openSplitPayments } from '/cum-form.js';
 
         const flowEl = document.getElementById('flow');
+        const PENCIL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg>';
         // Whole dollars everywhere on this page
         const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
         // ...except line items, which keep their cents
@@ -307,22 +294,21 @@
                 run += t.value;
                 if (run < low) { low = run; lowWhen = t.when; }
             });
-            const budgetLine = '<span class="flow-budget"><span><span class="flow-budget-label">Spending Budget</span>'
-                + '<span class="flow-sub">Lowest balance in the next 12 months' + (lowWhen && low < opening ? ', ' + lowWhen.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '') + '</span></span>'
-                + '<span class="flow-budget-amount' + (low < -0.5 ? ' is-low' : '') + '">' + money.format(low < -0.5 ? low : Math.max(0, low)) + '</span></span>';
-            const allocationLine = '<span class="flow-budget"><span><span class="flow-budget-label">Savings Allocation</span>'
-                + '<span class="flow-sub">' + (topCut > 0.005 ? cents.format(Math.round(topCut * 100) / 100) + ' of your ' + cents.format(savingsAllocation) + ' covers a shortfall, so it’s back in the balances below'
-                    : 'Set aside for savings, so it’s off the balances below') + '</span>'
-                + '<button type="button" class="flow-edit flow-update-balance" data-edit-allocation>Edit</button></span>'
-                + '<span class="flow-budget-amount">' + money.format(topAllocation) + '</span></span>';
-            const balanceRow = '<ul class="flow-list"><li class="flow-row is-balance">' + dateBox(asOf)
-                + '<span class="flow-text"><span class="flow-desc">Current Balance</span>'
-                + '<span><button type="button" class="flow-edit flow-update-balance" data-update-balance>Update Balance</button></span></span>'
-                + '<span class="flow-balance">' + money.format(start) + '</span>' + allocationLine + budgetLine + '</li></ul>';
+            const shownLow = low < -0.5 ? low : Math.max(0, low);
+            const line = (label, note, value) => '<li><span class="k">' + label + '<small>' + note + '</small></span>' + value + '</li>';
+            const summary = '<div class="flow-now"><div class="big"><span>Current Balance</span><span class="num' + (start < -0.5 ? ' is-loss' : '') + '">' + money.format(start) + '</span><p>As of ' + asOf.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + '</p></div>'
+                + '<button type="button" class="edit-btn" data-update-balance aria-label="Update your balance" title="Update Balance">' + PENCIL_ICON + '</button></div>'
+                + '<div class="box"><ul class="sums">'
+                + line('Savings Allocation', topCut > 0.005 ? cents.format(Math.round(topCut * 100) / 100) + ' of your ' + cents.format(savingsAllocation) + ' covers a shortfall, so it’s back in the balances below'
+                    : 'Set aside for savings, so it’s off the balances below', '<button type="button" class="val" data-edit-allocation aria-label="Edit Savings Allocation: ' + money.format(topAllocation) + '"><span>' + money.format(topAllocation) + '</span>' + PENCIL_ICON + '</button>')
+                + line('Spending Budget', 'Lowest balance in the next 12 months' + (lowWhen && low < opening ? ', ' + lowWhen.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''),
+                    '<span class="v' + (low < -0.5 ? ' is-loss' : '') + '">' + money.format(shownLow) + '</span>')
+                + '</ul></div>';
             let running = opening;
             // Everything set aside for savings so far (still in the account): the actual balance is the running one plus this
             let setAside = topAllocation;
             const months = [];
+            const change = (t, savings) => '<span class="flow-change ' + (t.value < 0 || savings ? 'is-out' : 'is-in') + '">' + (t.value > 0 ? '+' : '') + money.format(t.value) + '</span>';
             items.forEach(t => {
                 running += t.value;
                 setAside += t.allocLeft || 0;
@@ -335,19 +321,17 @@
                 const savings = isSavingsTx(t);
                 month.rows.push('<li class="flow-row' + shade + (savings ? ' is-savings' : '') + '">' + dateBox(t.when)
                     + '<span class="flow-text">' + (savings ? '<span class="flow-tag">Spending</span>' : '') + detailHtml(t)
-                    + '<span class="flow-change-line"><span class="flow-change ' + (t.value < 0 || savings ? 'is-out' : 'is-in') + '">' + (t.value > 0 ? '+' : '') + money.format(t.value) + '</span>'
                     // The transaction itself, or just the date of a split coming in or a line paid on its own day; what you owe
                     // someone else is managed by them
-                    + (t.part === 'main' || t.part === 'receive' || t.part === 'item' ? '<button type="button" class="flow-edit" data-edit-key="' + escapeHtml(t.key) + '" aria-label="Edit ' + escapeHtml(t.description || 'transaction') + '">Edit</button>' : '')
-                    + '</span>'
+                    + (t.part === 'main' || t.part === 'receive' || t.part === 'item' ? '<button type="button" class="val flow-val" data-edit-key="' + escapeHtml(t.key) + '" aria-label="Edit ' + escapeHtml(t.description || 'transaction') + ': ' + money.format(t.value) + '">' + change(t, savings) + PENCIL_ICON + '</button>' : change(t, savings))
                     + (t.cutNote ? '<span class="flow-cut-note">' + escapeHtml(t.cutNote) + '</span>' : '')
                     + (shade === ' is-covered' ? '<span class="flow-covered-note">Your actual balance here is ' + money.format(actual)
                         + '. Your savings allocation covers the rest, so the account doesn’t go below $0.</span>' : '')
                     + '</span>'
                     + '<span class="flow-balance">' + money.format(running) + '</span></li>');
             });
-            flowEl.innerHTML = balanceRow
-                + months.map(m => '<div class="flow-month"><h3 class="flow-month-title">' + escapeHtml(m.title) + '</h3><ul class="flow-list">' + m.rows.join('') + '</ul></div>').join('')
+            flowEl.innerHTML = summary
+                + months.map(m => '<div class="box"><h3>' + escapeHtml(m.title) + '</h3><ul class="flow-list">' + m.rows.join('') + '</ul></div>').join('')
                 + (items.length ? '' : '<p class="flow-empty">No upcoming transactions.</p>');
         }
 

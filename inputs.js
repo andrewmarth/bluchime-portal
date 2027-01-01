@@ -46,20 +46,20 @@ dialog.ui-pop::backdrop { background: var(--shade); }
 .ui-pop button { border: none; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .ui-pop button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .ui-pop [hidden] { display: none !important; }
-.ui-head { display: flex; align-items: center; gap: 14px; padding: 18px 18px 14px 22px; }
-.ui-head h2 { flex: 1; min-width: 0; margin: 0; font-size: 1.25rem; line-height: 1.2; overflow-wrap: anywhere; }
-.ui-head button { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--pale); }
+.ui-head { display: flex; align-items: center; gap: 14px; padding: 16px 20px 14px; }
+.ui-head h2 { flex: 1; min-width: 0; margin: 0; font-size: 1.3rem; line-height: 1.2; overflow-wrap: anywhere; }
+.ui-head button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--pale); }
 .ui-pop svg { display: block; width: 18px; height: 18px; }
-.ui-type { padding: 0 22px 14px 22px; }
+.ui-type { padding: 0 20px 14px; }
 .ui-type input { width: 100%; min-height: 48px; padding: 8px 16px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--white); }
 .ui-type input[aria-invalid="true"] { border-color: var(--red); box-shadow: 0 0 0 1px var(--red) !important; }
 .ui-type input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px var(--focus-soft); }
-.ui-list { flex: 1; min-height: 0; padding: 4px 20px 20px 20px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; border-top: 1px solid var(--line); }
+.ui-list { flex: 1; min-height: 0; padding: 4px 20px 16px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; border-top: 1px solid var(--line); }
 .ui-list::-webkit-scrollbar { display: none; }
-.ui-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 4px; text-align: left; line-height: 1.3; }
+.ui-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 0; text-align: left; line-height: 1.3; }
 .ui-item + .ui-item { border-top: 1px solid var(--line); }
 .ui-item > span:not([class]) { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
-.ui-item small { display: block; font-size: 0.85rem; font-weight: normal; opacity: 0.75; }
+.ui-item small { display: block; font-size: 0.86rem; font-weight: normal; color: var(--muted); }
 .ui-icon { flex: none; color: var(--blue); }
 .ui-icon svg { width: 20px; height: 20px; }
 .ui-tag { flex: none; padding: 3px 10px; border-radius: 999px; background: var(--blue); color: var(--white); font-size: 0.75rem; font-weight: 600; }
@@ -73,11 +73,11 @@ dialog.ui-pop::backdrop { background: var(--shade); }
 .ui-item.is-add { color: var(--blue); }
 @media (hover: hover) { .ui-item:not(:disabled):hover > span:not([class]) { color: var(--blue); } }
 .ui-empty { margin: 14px 8px; opacity: 0.75; }
-.ui-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 22px 16px 22px; border-top: 1px solid var(--line); font-size: 0.92rem; }
+.ui-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px 20px; border-top: 1px solid var(--line); font-size: 0.92rem; }
 .ui-foot button { min-height: 44px; padding: 8px 20px; border-radius: 999px; font-weight: 600; border: 1px solid var(--line-strong); color: var(--blue); }
 .ui-foot button.is-main { border-color: var(--blue); background: var(--blue); color: var(--white); }
 /* The calendar */
-.ui-cal { padding: 10px 18px 12px 18px; overflow-y: auto; border-top: 1px solid var(--line); }
+.ui-cal { padding: 12px 20px 16px; overflow-y: auto; border-top: 1px solid var(--line); }
 .ui-month { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
 .ui-month button { display: grid; place-items: center; min-width: 40px; height: 40px; border-radius: 999px; color: var(--blue); }
 .ui-month .ui-jump { flex: 1; display: flex; align-items: center; justify-content: center; gap: 4px; font-weight: 600; color: inherit; }

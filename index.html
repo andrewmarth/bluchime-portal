@@ -27,35 +27,24 @@
     <link rel="expect" href="#page-head" blocking="render">
     <link rel="stylesheet" href="/bluchime.css">
     <style>
-        /* Current Tasks: a row per task, with its buttons underneath */
-        .tasks { list-style: none; }
-        .task { padding: 14px 0; }
-        .task + .task, .links-section + .links-section { border-top: 1px solid var(--line); }
+        /* A named group of rows, and the groups in a card */
+        #task-list:not([hidden]), .task-history:not([hidden]), #client-pages, #links-list { display: grid; gap: var(--gap); }
+        .links-section { display: grid; gap: 10px; }
+        .links-section-title, .flips-list-title { font-size: 1rem; font-weight: 600; }
+        /* Current Tasks: a box per task, its buttons inside */
+        .tasks { display: grid; gap: 8px; list-style: none; }
+        .task { padding: 14px; border-radius: var(--r-box); background: var(--tint); }
         .task-head { display: flex; align-items: center; gap: 14px; }
-        .task-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; padding-left: 58px; }
-        .task-btn {
-            display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 8px 20px;
-            border: 1px solid var(--blue); border-radius: 999px; background: var(--blue); color: var(--white);
-            font: inherit; font-size: 0.95rem; font-weight: 500; text-decoration: none; cursor: pointer; transition: background-color 0.2s ease;
-        }
-        .task-btn svg { width: 17px; height: 17px; flex-shrink: 0; }
-        .task-btn.is-clear { border-color: var(--line-strong); background: var(--white); color: var(--blue); }
-        .task-btn:disabled { opacity: 0.6; cursor: default; }
-        @media (hover: hover) {
-            .task-btn:hover:not(:disabled) { background: var(--blue-dark); }
-            .task-btn.is-clear:hover:not(:disabled) { border-color: var(--blue); background: var(--pale); }
-        }
-        .task-error { margin-top: 8px; padding-left: 58px; font-size: 0.9rem; font-weight: 500; color: var(--red); }
-        /* Upcoming & Completed: the same rows, without buttons, with when each is due / was done */
-        .task-history { margin-top: 20px; }
-        .task-when { display: block; margin-top: 2px; font-size: 0.88rem; font-weight: 500; color: var(--blue); }
-        .task.is-done { opacity: 0.75; }
-        .task.is-done .page-link-street { text-decoration: line-through; text-decoration-color: var(--line-strong); }
-        .task-history-empty { padding: 10px 0; font-size: 0.95rem; color: var(--muted); }
-        @media (max-width: 480px) { .task-actions, .task-error { padding-left: 0; } .task-actions > * { flex: 1 1 auto; } }
+        .task-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+        .task-actions .btn { flex: 1 1 auto; }
+        .task-error { margin-top: 10px; font-size: 0.92rem; font-weight: 500; color: var(--red); }
+        /* Upcoming & Completed: the same boxes, without buttons, with when each is due / was done */
+        .task-when { display: block; margin-top: 2px; font-size: 0.92rem; font-weight: 500; color: var(--accent-text); }
+        .task.is-done .page-link-street { color: var(--muted); text-decoration: line-through; }
         /* No tasks: once the card shows, the circle pops, then the check draws itself */
-        .tasks-empty { display: flex; align-items: center; gap: 14px; padding: 12px 0 16px 0; }
-        .tasks-empty-icon { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; background: var(--blue); color: var(--white); transform: scale(0); }
+        .tasks-empty { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: var(--r-box); background: var(--tint); }
+        .tasks-empty[hidden] { display: none; }
+        .tasks-empty-icon { flex: none; display: flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 50%; background: var(--blue); color: var(--white); transform: scale(0); }
         .tasks-empty-icon svg { width: 22px; height: 22px; }
         .tasks-empty-icon path { stroke-dasharray: 1; stroke-dashoffset: 1; }
         .reveal.is-visible .tasks-empty-icon { animation: check-pop 0.45s var(--ease) 0.35s forwards; }
@@ -67,47 +56,46 @@
             .tasks-empty-icon path { stroke-dashoffset: 0; }
             .reveal.is-visible .tasks-empty-icon, .reveal.is-visible .tasks-empty-icon path { animation: none; }
         }
-        .tasks-empty-title { font-size: 1.08rem; font-weight: 500; line-height: 1.35; }
-        .tasks-empty-sub { font-size: 0.92rem; color: var(--muted); }
+        .tasks-empty-title { font-size: 1.05rem; font-weight: 500; line-height: 1.35; }
+        .tasks-empty-sub { font-size: 0.92rem; color: var(--muted); text-wrap: pretty; }
 
         /* Page lists */
-        .pages-empty { padding: 16px 0; color: var(--muted); }
-        .buyer-page-list { margin-top: 12px; }
-        .buyer-page-list:empty { display: none; }
-        #client-pages .links-section, #links-list { margin-top: 24px; }
-        .links-section + .links-section { margin-top: 20px; padding-top: 20px; }
-        .links-section-title { font-size: 0.92rem; font-weight: 500; color: var(--muted); }
+        .pages-empty { padding: 16px; border-radius: var(--r-box); background: var(--tint); color: var(--muted); }
+        :is(.buyer-page-list, #client-pages, #links-list, #trash-picker):empty { display: none; }
 
-        /* Trash: a group per property (its address, then each trashed version with a Restore button) */
-        .trash-intro { margin-bottom: 16px; color: var(--muted); }
+        /* Trash: a box per property (its address, then each trashed version with a Restore button) */
+        .trash-intro { font-size: 0.88rem; line-height: 1.45; color: var(--muted); }
         .trash-groups, .trash-versions { list-style: none; }
-        .trash-group { padding: 14px 0; }
-        .trash-group + .trash-group { border-top: 1px solid var(--line); }
+        .trash-groups { display: grid; gap: 8px; }
+        .trash-group { padding: 14px; border-radius: var(--r-box); background: var(--tint); }
         .trash-head { display: flex; align-items: center; gap: 14px; }
-        .trash-versions { margin-top: 8px; padding-left: 58px; }
-        .trash-version { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+        .trash-versions { margin-top: 8px; }
+        .trash-version { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+        .trash-version:last-child { padding-bottom: 0; }
         .trash-version-text { flex: 1; min-width: 0; font-size: 0.92rem; line-height: 1.35; color: var(--muted); }
         .trash-version-text b { display: block; font-size: 1rem; font-weight: 500; color: var(--ink); overflow-wrap: anywhere; }
-        .trash-btn { flex: none; min-height: 44px; padding: 6px 18px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--white); color: var(--accent-text); font-family: inherit; font-size: 0.92rem; font-weight: 500; cursor: pointer; }
-        .trash-btn.is-all { margin: 8px 0 0 58px; border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
-        .trash-btn:disabled { opacity: 0.6; cursor: wait; }
+        .trash-group > .btn { width: 100%; margin-top: 14px; }
         .trash-message { margin-top: 10px; font-size: 0.92rem; font-weight: 500; color: var(--red); }
         .trash-message:empty { display: none; }
-        @media (max-width: 600px) { .trash-versions { padding-left: 0; } .trash-btn.is-all { width: 100%; margin-left: 0; } }
 
-        /* Flips: a picture that opens the flip portal, then the proformas */
-        .flip-portal-link { position: relative; display: block; height: 170px; margin-bottom: 20px; border-radius: var(--r); overflow: hidden; background: var(--accent); color: var(--on-accent); text-decoration: none; }
-        .flip-portal-link img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1); }
-        /* (the card's color over the whole picture, deeper at the bottom, so the words stand out) */
-        .flip-portal-link::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 60%, transparent), color-mix(in srgb, var(--accent) 95%, transparent)); }
-        .flip-portal-label { position: absolute; left: 18px; right: 18px; bottom: 16px; z-index: 1; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
-        .flip-portal-title { display: block; font-size: 1.2rem; font-weight: 600; line-height: 1.2; }
-        .flip-portal-sub { display: block; margin-top: 2px; font-size: 0.92rem; }
-        .flip-portal-go svg { display: block; width: 22px; height: 22px; transition: transform 0.2s ease; }
-        @media (hover: hover) { .flip-portal-link:hover .flip-portal-go svg { transform: translateX(3px); } }
-        .flip-portal-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-        #wholesale-card .flip-portal-link { margin-bottom: 0; }
-        .flips-list-title { font-size: 0.92rem; font-weight: 500; color: var(--muted); }
+        /* The way to the map of flips: a neighborhood under the same sky as the greeting's (sky.js), a pin over some of its homes */
+        .map-link { display: block; height: 210px; border-radius: var(--r-box); background: linear-gradient(var(--s1), var(--s2) 42%, var(--s3) 66%); text-decoration: none; --pin: #ffd873; --dot: #34264f; }
+        .map-link[data-kind="day"] { --pin: #224d84; --dot: #fff; }
+        .map-link .sky-sun { left: auto; right: 84px; top: 20px; bottom: auto; width: 30px; height: 30px; margin: 0; }
+        .map-link .sky-sun::after { inset: -8px; box-shadow: 0 0 24px 10px var(--sun); }
+        .map-link .sky-cloud { top: 20px; bottom: auto; }
+        .map-link .sky-cloud:nth-of-type(5) { top: 44px; }
+        .map-link .sky-cloud:nth-of-type(6) { top: 12px; }
+        .map-land { left: 50%; bottom: 0; margin-left: -450px; }
+        .map-words { position: absolute; left: 18px; right: 16px; bottom: 13px; display: flex; align-items: center; justify-content: space-between; gap: 12px; line-height: 1.25; }
+        .map-words b { display: block; font-size: 1.25rem; font-weight: 600; }
+        .map-words small { font-size: 0.95rem; }
+        .map-words svg { flex: none; width: 24px; height: 24px; transition: translate 0.2s ease; }
+        .map-link:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+        @media (hover: hover) { .map-link:hover .map-words svg { translate: 4px 0; } }
+        @media (min-width: 800px) { .map-land { width: 1000px; height: 233px; margin-left: -500px; } }
+        @media (prefers-reduced-motion: no-preference) { .map-pin { animation: pin-hop 2.7s ease-in-out infinite; } }
+        @keyframes pin-hop { 0%, 36%, 100% { translate: 0 0; } 18% { translate: 0 -8px; } }
     </style>
 </head>
 <body class="is-checking">
@@ -140,7 +128,7 @@
         <div class="card-group">
         <!-- 1. Current tasks: this account's open tasks, grouped by SECTION -->
         <section class="main-card reveal" id="tasks-card">
-            <h2>Current Tasks</h2>
+            <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><h2>Current Tasks</h2></div>
             <div id="task-list" hidden></div>
             <div class="tasks-empty" id="tasks-empty">
                 <span class="tasks-empty-icon">
@@ -163,7 +151,7 @@
 
         <!-- 2. Buyer Breakdown pages this account is on (only for accounts with BUYER = TRUE) -->
         <section class="main-card reveal" id="breakdowns-card" hidden>
-            <h2>Buyer Breakdowns</h2>
+            <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M10 21v-6h4v6"/></svg></span><h2>Homebuying Journey</h2></div>
             <div id="page-list">
                 <span class="spinner" aria-hidden="true"></span>
                 <p class="status-text">Loading your pages...</p>
@@ -172,7 +160,7 @@
 
         <!-- 2a. Seller Net pages this account is on (only for accounts with SELLER = TRUE) -->
         <section class="main-card reveal" id="seller-nets-card" hidden>
-            <h2>Seller Net Sheets</h2>
+            <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11V4a1 1 0 0 1 1-1h7l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1"/></svg></span><h2>Homeselling Journey</h2></div>
             <div id="seller-net-list">
                 <span class="spinner" aria-hidden="true"></span>
                 <p class="status-text">Loading your pages...</p>
@@ -181,16 +169,9 @@
 
         <!-- 2b. FLIPPER accounts only: the flip portal and this account's Flip proformas -->
         <section class="main-card reveal" id="flips-card" hidden>
-            <h2>Flips</h2>
-            <a class="flip-portal-link" href="/flip-portal">
-                <img src="/images/map-background.jpg" alt="" loading="lazy">
-                <span class="flip-portal-label">
-                    <span>
-                        <span class="flip-portal-title">Wholesale Properties</span>
-                        <span class="flip-portal-sub">Browse every available flip on the map</span>
-                    </span>
-                    <span class="flip-portal-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></span>
-                </span>
+            <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 12-8.4 8.4a2 2 0 0 1-3-3L12 9"/><path d="m18 15 4-4"/><path d="m21.5 11.5-1.9-1.9A2 2 0 0 1 19 8.2V7l-2.3-2.3a6 6 0 0 0-4.2-1.7H9l.9.8A6.2 6.2 0 0 1 12 8.4V10l2 2h1.2a2 2 0 0 1 1.4.6l1.9 1.9"/></svg></span><h2>Fixin &amp; Flippin</h2></div>
+            <a class="sky map-link" href="/flip-portal">
+                <span class="map-words"><span><b>Available Flips</b><small>See them on the map</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></span>
             </a>
             <h3 class="flips-list-title">Your Proformas</h3>
             <div id="flip-list">
@@ -201,7 +182,7 @@
 
         <!-- 2c. Your Agent: the last of the clients' cards on every page (Call and Text show on phones only) -->
         <section class="main-card reveal" id="your-agent-card">
-            <h2>Your Agent</h2>
+            <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><h2>Your Agent</h2></div>
             <div class="agent">
                 <img src="/images/andrew-marth.webp" alt="" width="84" height="84">
                 <div>
@@ -221,16 +202,14 @@
         <div class="card-group">
         <!-- 2d. Lenders only: the buyers on the Buyer Breakdowns this lender is on -->
         <section class="main-card lender-card reveal" id="lender-buyers-card" hidden>
-            <h2>My Buyers</h2>
-            <span class="card-tag">Lender</span>
+            <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4"/><path d="M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg></span><h2>My Buyers</h2><span class="card-tag">Lender</span></div>
             <div id="lender-buyer-picker"></div>
             <div id="lender-buyer-page-list" class="buyer-page-list"></div>
         </section>
 
         <!-- 2e. Lenders only: their own loan products, to edit or add to -->
         <section class="main-card lender-card reveal" id="loan-products-card" hidden>
-            <h2>My Loan Products</h2>
-            <span class="card-tag">Lender</span>
+            <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-6 9 6z"/><path d="M5 10v8"/><path d="M10 10v8"/><path d="M14 10v8"/><path d="M19 10v8"/><path d="M3 21h18"/></svg></span><h2>My Loan Products</h2><span class="card-tag">Lender</span></div>
             <div id="loan-product-list" class="buyer-page-list"></div>
         </section>
 
@@ -240,8 +219,7 @@
         <div class="card-group">
         <!-- 3. Agents only: any client's pages, by role, and adding clients -->
         <section class="main-card agent-card reveal" id="clients-card" hidden>
-            <h2>My Clients</h2>
-            <span class="card-tag">Agent</span>
+            <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4"/><path d="M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg></span><h2>My Clients</h2><span class="card-tag">Agent</span></div>
             <div id="client-picker"></div>
             <p class="client-saved" id="client-saved" role="status"></p>
             <div id="client-pages"></div>
@@ -249,24 +227,15 @@
 
         <!-- 3a. Agents only: the flip map -->
         <section class="main-card agent-card reveal" id="wholesale-card" hidden>
-            <h2>Wholesale Properties</h2>
-            <span class="card-tag">Agent</span>
-            <a class="flip-portal-link" href="/flip-portal">
-                <img src="/images/map-background.jpg" alt="" loading="lazy">
-                <span class="flip-portal-label">
-                    <span>
-                        <span class="flip-portal-title">Open The Map</span>
-                        <span class="flip-portal-sub">Browse every available flip</span>
-                    </span>
-                    <span class="flip-portal-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></span>
-                </span>
+            <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15"/><path d="M15 6v15"/></svg></span><h2>Available Flips</h2><span class="card-tag">Agent</span></div>
+            <a class="sky map-link" href="/flip-portal">
+                <span class="map-words"><span><b>Available Flips</b><small>See them on the map</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></span>
             </a>
         </section>
 
         <!-- 3b. Agents only: sending a document for e-signature, and links to other services -->
         <section class="main-card agent-card reveal" id="links-card" hidden>
-            <h2>Links</h2>
-            <span class="card-tag">Agent</span>
+            <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span><h2>Links</h2><span class="card-tag">Agent</span></div>
             <div class="links-section">
                 <h3 class="links-section-title">Signatures</h3>
                 <ul class="page-links">
@@ -282,8 +251,7 @@
 
         <!-- 3c. Agents only: pages moved to the trash (from a page's Move To Trash card), by client, to restore -->
         <section class="main-card agent-card reveal" id="trash-card" hidden>
-            <h2>Trash</h2>
-            <span class="card-tag">Agent</span>
+            <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6"/><path d="M10 11v5"/><path d="M14 11v5"/></svg></span><h2>Trash</h2><span class="card-tag">Agent</span></div>
             <p class="trash-intro">Pages moved to the trash are hidden from everyone on them. Pick a client to see theirs, and restore any to bring it back.</p>
             <div id="trash-picker"></div>
             <div id="trash-list" class="buyer-page-list"></div>
@@ -291,7 +259,7 @@
 
         <!-- 6. Accounts with CUM = TRUE: their cash flow page (styled as an admin card) -->
         <section class="main-card admin-card reveal" id="cash-flow-card" hidden>
-            <h2>C.U.M.</h2>
+            <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V4"/><path d="M4 20h16"/><path d="m7 15 4-5 3 3 5-7"/></svg></span><h2>C.U.M.</h2></div>
             <ul class="page-links">
                 <li><a class="page-link" href="/cum">
                     <span class="page-link-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span>
@@ -333,6 +301,7 @@
             window.open(link.href, '_blank', 'noopener,noreferrer');
         });
 
+        document.querySelectorAll('.map-link').forEach(link => sky.draw(link));
         const pageListEl = document.getElementById('page-list');
         const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const HOUSE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>';
@@ -583,14 +552,14 @@
                         + '<br><span class="page-link-sub">' + escapeHtml([typeName(first.type), sub].filter(Boolean).join(' · ')) + '</span></span></div>'
                         + '<ul class="trash-versions">' + g.pages.map(p => '<li class="trash-version"><span class="trash-version-text"><b>' + escapeHtml(p.versionTitle || 'Page ' + p.id) + '</b>'
                             + escapeHtml('Trashed' + (p.trashedDate ? ' ' + p.trashedDate : '')) + '</span>'
-                            + '<button type="button" class="trash-btn" data-restore="' + escapeHtml(p.id) + '">Restore</button></li>').join('') + '</ul>'
-                        + (g.pages.length > 1 ? '<button type="button" class="trash-btn is-all" data-restore="' + escapeHtml(first.id) + '" data-all>Restore All ' + g.pages.length + ' Versions</button>' : '')
+                            + '<button type="button" class="btn btn-secondary" data-restore="' + escapeHtml(p.id) + '">Restore</button></li>').join('') + '</ul>'
+                        + (g.pages.length > 1 ? '<button type="button" class="btn" data-restore="' + escapeHtml(first.id) + '" data-all>Restore All ' + g.pages.length + ' Versions</button>' : '')
                         + '<p class="trash-message" role="alert"></p></li>';
                 }).join('') + '</ul>';
                 listEl.querySelectorAll('[data-restore]').forEach(btn => btn.addEventListener('click', async () => {
                     const group = btn.closest('.trash-group');
                     const msg = group.querySelector('.trash-message');
-                    group.querySelectorAll('.trash-btn').forEach(b => { b.disabled = true; });
+                    group.querySelectorAll('.btn').forEach(b => { b.disabled = true; });
                     btn.classList.add('is-loading');
                     msg.textContent = '';
                     try {
@@ -601,7 +570,7 @@
                     } catch (err) {
                         console.error(err);
                         msg.textContent = 'We couldn’t restore it. Please try again.';
-                        group.querySelectorAll('.trash-btn').forEach(b => { b.disabled = false; });
+                        group.querySelectorAll('.btn').forEach(b => { b.disabled = false; });
                         btn.classList.remove('is-loading');
                     }
                 }));
@@ -692,19 +661,19 @@
         // One task's look: its icon and its buttons (none in the Upcoming & Completed list)
         function taskParts(t, withButtons) {
             const type = String(t.type || '').toLowerCase();
-            const clearBtn = '<button type="button" class="task-btn is-clear" data-clear>' + CLEAR_ICON + '<span>Clear Task</span></button>';
-            let icon = TASK_ICON, iconClass = 'is-task', actions = (t.link ? '<a class="task-btn" href="' + escapeHtml(taskHref(t.link)) + '">' + HOUSE_ICON + '<span>Open Page</span></a>' : '') + clearBtn;
+            const clearBtn = '<button type="button" class="btn btn-secondary" data-clear>' + CLEAR_ICON + '<span>Clear Task</span></button>';
+            let icon = TASK_ICON, iconClass = 'is-task', actions = (t.link ? '<a class="btn" href="' + escapeHtml(taskHref(t.link)) + '">' + HOUSE_ICON + '<span>Open Page</span></a>' : '') + clearBtn;
             if (type === 'signature') {
                 icon = SIGN_ICON; iconClass = 'is-sign';
-                actions = '<a class="task-btn" href="' + escapeHtml(taskHref(t.link)) + '">' + SIGN_ICON + '<span>Sign Document</span></a>';
+                actions = '<a class="btn" href="' + escapeHtml(taskHref(t.link)) + '">' + SIGN_ICON + '<span>Sign Document</span></a>';
             } else if (type === 'send text' || type === 'text') {
                 icon = TEXT_ICON; iconClass = 'is-text';
                 const people = t.textTo && t.textTo.length ? t.textTo : [{ phone: t.phone, name: '' }];
                 const label = people.length > 1 ? 'Group Text (' + people.length + ')' : (people[0].name ? 'Text ' + people[0].name : 'Send Text');
-                actions = '<a class="task-btn" href="' + escapeHtml(smsHref(people.map(p => p.phone), t.message)) + '">' + TEXT_ICON + '<span>' + escapeHtml(label) + '</span></a>' + clearBtn;
+                actions = '<a class="btn" href="' + escapeHtml(smsHref(people.map(p => p.phone), t.message)) + '">' + TEXT_ICON + '<span>' + escapeHtml(label) + '</span></a>' + clearBtn;
             } else if (type === 'call') {
                 icon = CALL_ICON; iconClass = 'is-call';
-                actions = (t.callTo ? '<a class="task-btn" href="tel:' + escapeHtml(t.callTo.phone) + '">' + CALL_ICON + '<span>Call ' + escapeHtml(personLabel(t.callTo)) + '</span></a>' : '') + clearBtn;
+                actions = (t.callTo ? '<a class="btn" href="tel:' + escapeHtml(t.callTo.phone) + '">' + CALL_ICON + '<span>Call ' + escapeHtml(personLabel(t.callTo)) + '</span></a>' : '') + clearBtn;
             } else if (type === 'errand') {
                 icon = ERRAND_ICON; iconClass = 'is-errand';
             }
@@ -742,7 +711,7 @@
         function renderTaskHistory(upcoming, completed) {
             const section = (title, list, empty, note, done) => '<div class="links-section"><h3 class="links-section-title">' + title + '</h3>'
                 + (list.length ? '<ul class="tasks">' + list.map(t => taskItem(t, { note: note(t), done })).join('') + '</ul>'
-                    : '<p class="task-history-empty">' + empty + '</p>') + '</div>';
+                    : '<p class="pages-empty">' + empty + '</p>') + '</div>';
             document.getElementById('task-history').innerHTML =
                 section('Upcoming', upcoming, 'Nothing coming up.', t => (t.waitingOn ? 'Waiting on “' + t.waitingOn.title + '”'
                     + (t.when && new Date(t.when) > new Date() ? ' · Due ' + whenLabel(t.when) : '') : t.when ? 'Due ' + whenLabel(t.when) : ''), false)

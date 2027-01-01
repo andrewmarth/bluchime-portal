@@ -2,7 +2,8 @@
 // new buttons, cards, rows, pop-ups and icons need nothing extra. Its styles are in bluchime.css, under "Motion".
 //   Taps       rings go out from the finger (the Chime) and the button springs back
 //   Icons      each acts out what it is, when its card arrives and when it's tapped or pointed at (ICONS)
-//   Cards      all of them on every visit, the top one first and the next half a second later (CARD_GAP)
+//   Cards      all of them on every visit, the top one first and the next half a second later (CARD_GAP): the card rises, its icon
+//              pops, its name slides in, and its boxes follow one by one, their numbers rolling up
 //   Pop-ups    grow out of what was tapped, and shrink back into it
 //   Saving     a button with .is-loading becomes a wheel, then a check if it worked; what's wrong or missing shakes
 //   Rows       new ones slide open, deleted ones tip away, changed values flip in, amounts roll like an odometer
@@ -167,20 +168,19 @@ window.motion = (() => {
     }
 
     // --- Cards ---
-    // Each rises, its outline is drawn, its name pops onto the outline, and what's in it follows a line at a time
     let live = false, nextCard = 0;
     let arrived = new WeakSet();
-    // A card's lines: its parts, with a list's rows one by one
+    // What's in a card, in order: its boxes, its big number, its rows (what only holds them counts for nothing itself)
     const visible = el => !el.hidden && el.offsetHeight > 0 && getComputedStyle(el).position !== 'absolute';
-    function linesOf(card) {
-        const parts = [...card.children].filter(visible);
-        return parts.flatMap(el => {
-            const inner = [...el.children].filter(visible);
-            const rows = inner.length === 1 && inner[0].children.length > 1 ? [...inner[0].children].filter(visible) : inner;
-            return rows.length > 1 && el.offsetHeight > 130 && !el.matches('form, .agent, button, a') ? rows : [el];
-        }).slice(0, 14);
+    const WHOLE = 'a, button, p, h1, h2, h3, form, table, svg, .box, .big, .tile, .task, .settings-section, .home-photos, .agent, .field, .verdict, .net-waiting';
+    function piecesOf(card) {
+        const parts = el => {
+            const inner = el.matches(WHOLE) || [...el.childNodes].some(n => n.nodeType === 3 && n.data.trim()) ? [] : [...el.children].filter(visible);
+            return inner.length && inner.every(x => getComputedStyle(x).display !== 'inline') ? inner.flatMap(parts) : [el];
+        };
+        return [...card.children].filter(el => visible(el) && !el.matches('.card-top')).flatMap(parts).slice(0, 14);
     }
-    const BIG = '.proceeds-value, .ring-middle .amount, .pay-grand .amount, .summary-big, .flow-row.is-balance :is(.flow-balance, .flow-budget-amount)';
+    const BIG = '.big .num, .tile .num, .ring-middle .amount, .summary-big';
     // A card that isn't due yet waits out of sight; scrolled to before its turn, it comes in right away
     const due = new Map();
     function plan(card) {
@@ -202,23 +202,17 @@ window.motion = (() => {
         card.dispatchEvent(new CustomEvent('cardarrive', { bubbles: true }));
         if (calm()) return;
         const back = { fill: 'backwards', easing: EASE };
-        const w = card.offsetWidth, h = card.offsetHeight, color = getComputedStyle(card).borderTopColor;
-        card.animate({ opacity: [0, 1], translate: ['0 26px', '0 0'] }, { ...back, duration: 650 });
-        if (parseFloat(getComputedStyle(card).borderTopWidth) >= 2) {
-            const line = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-            line.setAttribute('class', 'card-line');
-            line.setAttribute('aria-hidden', 'true');
-            line.innerHTML = '<rect x="1" y="1" width="' + (w - 2) + '" height="' + (h - 2) + '" rx="11" pathLength="1" fill="none" stroke="' + color + '" stroke-width="2" stroke-dasharray="1"/>';
-            card.prepend(line);
-            card.animate({ borderColor: ['transparent', 'transparent'] }, { duration: 1100, fill: 'backwards' });
-            line.firstChild.animate({ strokeDashoffset: [1, 0] }, { duration: 1000, delay: 100, fill: 'both', easing: 'cubic-bezier(0.6, 0, 0.2, 1)' });
-            setTimeout(() => line.remove(), 1120);
-        }
-        card.querySelectorAll(':scope > h2, :scope > .card-tag, .step.is-active > h1').forEach((el, i) => el.animate({ scale: [0, 1] }, { duration: 750, delay: 380 + i * 120, fill: 'backwards', easing: SPRING }));
-        const lines = linesOf(card);
-        lines.forEach((el, i) => el.animate({ opacity: [0, 1], translate: ['0 14px', '0 0'] }, { ...back, duration: 550, delay: 420 + i * 80 }));
-        setTimeout(() => lines.forEach((el, i) => setTimeout(() => [...el.querySelectorAll('svg')].slice(0, 4).forEach(play), i * 80)), 700);
-        card.querySelectorAll(BIG).forEach(el => { if (shown(el) && NUMBER.test(el.textContent.trim())) roll(el, el.textContent.replace(/\d/g, '0'), el.textContent, 500); });
+        card.animate({ opacity: [0, 1], translate: ['0 34px', '0 0'], scale: [0.97, 1] }, { ...back, duration: 700 });
+        const head = card.querySelector(':scope > .card-top'), at = (what, frames, options) => head && head.querySelectorAll(what).forEach(el => el.animate(frames, { fill: 'backwards', easing: SPRING, ...options }));
+        at('.card-icon', { scale: [0, 1], rotate: ['-50deg', '0deg'] }, { duration: 750, delay: 180 });
+        at('h1, h2', { opacity: [0, 1], translate: ['-16px 0', '0 0'] }, { duration: 500, delay: 260, easing: EASE });
+        at('.card-tag', { scale: [0, 1] }, { duration: 700, delay: 420 });
+        card.querySelectorAll('.step.is-active > h1').forEach(el => el.animate({ scale: [0, 1] }, { duration: 750, delay: 380, fill: 'backwards', easing: SPRING }));
+        const pieces = piecesOf(card), start = i => 340 + i * 90;
+        pieces.forEach((el, i) => el.animate({ opacity: [0, 1], translate: ['0 20px', '0 0'], scale: [0.96, 1] }, { ...back, duration: 600, delay: start(i) }));
+        setTimeout(() => [head, ...pieces].forEach((el, i) => el && setTimeout(() => [...el.querySelectorAll('svg')].slice(0, 4).forEach(play), i * 90)), 560);
+        card.querySelectorAll('.bar i').forEach(el => shown(el) && el.animate({ transform: ['scaleX(0)', 'none'], transformOrigin: ['0 50%', '0 50%'] }, { ...back, duration: 900, delay: 700 }));
+        card.querySelectorAll(BIG).forEach(el => { if (shown(el) && NUMBER.test(el.textContent.trim())) roll(el, el.textContent.replace(/\d/g, '0'), el.textContent, 450); });
     }
     function arriveAll() {
         const top = new Map([...document.querySelectorAll('.main-card')].filter(c => !arrived.has(c) && shown(c)).map(c => [c, c.getBoundingClientRect().top]));
@@ -327,7 +321,7 @@ window.motion = (() => {
 
     // --- Rows, values and amounts ---
     const ROWS = 'li, tr, .field.editable, .setting-row, .split-row, .ie-card, .ps-line, .form-row, [data-row], [data-range], [data-office], [data-officer], .page-link, .lp-tier-row, .lp-fee-row, .llc-entry, .ie-debt-entry, .tc-row, .ms-card, .mp-item, .ln-item, .prop-item, .usage-item, .cost-item, .link-row, .flip-line, .draw-line, .rehab-line, .flow-row, .cf-row, .tl-row, .package-row, .rate-row, .purchase-pick-row, .fm-cond-row, .fm-add-line, .check-line, .sv-line';
-    const VALUES = '.v, .vv, .amount, .setting-value, .split-row-value, .cf-value, .flow-balance, .flow-budget-amount, .flow-change, .proceeds-value, .summary-big, .usage-used, .total-value';
+    const VALUES = '.v, .vv, .amount, .setting-value, .split-row-value, .cf-value, .flow-balance, .flow-budget-amount, .flow-change, .num, .summary-big, .usage-used, .total-value, .val > span:not(.sr-only), .line b';
     const NUMBER = /^[−+\-–]?\s*\$?[\d,]*\.?\d+\s*%?[KM]?$/;
     // What changes under a pop-up moves once that's out of the way (a saved one stays a moment for its check)
     let holdUntil = 0;

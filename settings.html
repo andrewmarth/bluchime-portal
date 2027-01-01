@@ -28,35 +28,32 @@
     <link rel="stylesheet" href="/bluchime.css">
     <style>
         /* Admin cards: a summary, then the rest under the card's button */
-        .card-summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
-        .summary-big { font-size: 2.2rem; font-weight: 600; line-height: 1.1; color: var(--ink); font-variant-numeric: tabular-nums; }
-        .card-summary + .fold-toggle { margin-top: 14px; }
-        .card-more { margin-top: 26px; }
-        /* Edit Clients: one line per detail */
-        .client-lines { margin-top: 18px; }
-        .cf-group-title { margin: 20px 0 4px 0; font-size: 0.92rem; font-weight: 500; color: var(--muted); }
-        .cf-group-title:first-child { margin-top: 0; }
-        .cf-row { display: flex; align-items: center; gap: 14px; min-height: 62px; padding: 10px 0; border-bottom: 1px solid var(--line); }
-        /* (the phone layouts below set display on these rows, so hidden has to win outright) */
-        .cf-label { flex: 0 0 auto; font-weight: 500; }
-        .cf-value { flex: 1; min-width: 0; text-align: right; overflow-wrap: anywhere; color: var(--muted); }
-        .cf-value.is-empty { font-style: italic; color: var(--muted); }
-        .cf-value.is-yes { color: var(--green); font-weight: 500; }
-        .cf-value.is-no { color: var(--muted); }
+        .card-summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; color: var(--muted); text-wrap: pretty; }
+        .summary-big { font-size: clamp(2.3rem, 11.5vw, 3.3rem); font-weight: 600; line-height: 1.1; letter-spacing: -0.025em; color: var(--ink); font-variant-numeric: tabular-nums; }
+        .card-more, .client-lines { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
+        /* A line's help, across under its name and value */
+        .split-row:has(> small) { display: grid; grid-template-columns: minmax(min-content, 1fr) auto; gap: 6px 12px; }
+        .split-row:has(> small) > .val { max-width: none; justify-self: end; }
+        .split-row > small { grid-column: 1 / -1; font-size: 0.86rem; line-height: 1.45; color: var(--muted); }
+        .split-row:has(> small) + .split-row { margin-top: 8px; }
+        .cf-label small { display: block; font-size: 0.86rem; color: var(--note-text); }
+        /* (an email can take all the room its name leaves, and breaks after the @) */
+        :is(.setting-row, .cf-row, .split-row).is-email .val { max-width: none; min-width: 0; }
+        .is-email .val > span { overflow-wrap: anywhere; }
         /* The line being edited */
-        .edit-menu.income-dialog .dialog-scroll { padding-top: 20px; padding-bottom: 22px; }
         .cf-editor { display: grid; gap: 12px; }
-        .cf-input { width: 100%; min-height: 54px; padding: 10px 20px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--white); font-family: inherit; font-size: 1.05rem; color: var(--ink); }
+        .cf-input { width: 100%; min-height: 52px; padding: 10px 16px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--white); font-family: inherit; font-size: 1.05rem; color: var(--ink); }
         .cf-input:focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 3px var(--focus-soft); }
         .cf-input.is-invalid { background-color: var(--red-pale); border-color: var(--red); }
         .cf-editor.is-names { grid-template-columns: 1fr 1fr; }
         /* What new properties start with: a client's preferences, and the Default Values card's menus (/setup-fields.js) */
         .ps-field { padding: 16px 0; border-bottom: 1px solid var(--line); }
-        .ps-field:last-child { border-bottom: none; }
-        #defaults-list { margin-top: 22px; }
+        .ps-field:first-child { padding-top: 0; }
+        .ps-field:last-child { padding-bottom: 0; border-bottom: none; }
+        #defaults-list { display: grid; gap: var(--gap); }
         .ps-label { display: block; margin-bottom: 10px; font-weight: 500; }
         .ps-field .mi-input { margin-top: 0; }
-        .ps-field .client-picker-btn { min-height: 54px; padding: 10px 40px 10px 20px; background-position: right 14px center; background-size: 16px; font-weight: normal; }
+        .ps-field .client-picker-btn { min-height: 52px; padding: 10px 40px 10px 16px; background-position: right 14px center; background-size: 16px; font-weight: normal; }
         .ps-pair { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; }
         .ps-yn label { display: flex; align-items: center; justify-content: center; min-width: 70px; padding: 10px 12px; line-height: 1.25; }
         .ps-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); }
@@ -72,7 +69,7 @@
         .yn label { min-width: 80px; padding: 10px 16px; border-radius: 999px; text-align: center; font-weight: 500; cursor: pointer; }
         .yn input:checked + label { background: var(--accent); color: var(--on-accent); }
         .yn input:focus-visible + label { outline: 2px solid var(--focus); outline-offset: 2px; }
-        .cf-saved { margin-top: 12px; font-weight: 500; color: var(--green); }
+        .cf-saved { font-weight: 500; color: var(--green); }
         .cf-saved:empty { display: none; }
         /* A client's details for loan programs (Edit Clients' lines and the client's own pop-up): professions / groups to
            tick, and whether they've owned a home (and the year they last did) */
@@ -99,14 +96,15 @@
         @media (hover: hover) { .llc-btn:not(:disabled):hover { color: var(--accent-text); } }
         .llc-entry.is-editing { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 10px 12px; padding: 14px; }
         .llc-field { display: block; min-width: 0; }
-        .llc-field > span { display: block; margin: 0 0 6px 6px; font-size: 0.85rem; font-weight: 500; }
+        .llc-field > span { display: block; margin: 0 0 6px; font-size: 0.92rem; font-weight: 500; }
         .llc-field .cf-input { max-width: none; }
         .llc-edit-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; }
         .llc-edit-actions .btn { min-height: 40px; padding: 8px 20px; font-size: 0.95rem; }
         .llc-add { width: 100%; margin-top: 16px; }
         .llc-entries:empty + .llc-add { margin-top: 0; }
-        .split-settings + .slot-add, .split-txns + .slot-add { width: 100%; margin-top: 12px; }
+        .main-card .slot-add { width: 100%; }
         .llc-none { display: flex; align-items: center; gap: 10px; margin-top: 16px; padding: 14px 16px; border-radius: var(--r); font-weight: 500; cursor: pointer; border: 1px solid var(--line); }
+        .main-card > .llc-none { margin-top: 0; border-color: transparent; border-radius: var(--r-box); background: var(--tint); }
         .llc-none input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); cursor: pointer; }
         .llc-none:has(input:checked) { border-color: var(--accent); }
         .edit-dialog.llc-confirm { max-width: 420px; }
@@ -122,14 +120,13 @@
         .reo-form.llc-entry.is-editing { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
         .reo-field { display: block; min-width: 0; }
         .reo-field.reo-wide { grid-column: 1 / -1; }
-        .reo-field > span, .reo-label { display: block; margin: 0 0 6px 6px; font-size: 0.85rem; font-weight: 500; }
+        .reo-field > span, .reo-label { display: block; margin: 0 0 6px; font-size: 0.92rem; font-weight: 500; }
         .reo-form .cf-input { max-width: none; }
         .reo-form select.cf-input, .ps-field select.cf-input { -webkit-appearance: none; appearance: none; padding-right: 40px; background: var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2317212e' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center / 14px; }
         .reo-form input[type="date"].cf-input:disabled { opacity: 0.45; }
-        .reo-current { display: flex; align-items: center; gap: 8px; margin: 8px 0 0 6px; font-size: 0.9rem; font-weight: 500; cursor: pointer; }
+        .reo-current { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font-size: 0.92rem; font-weight: 500; cursor: pointer; }
         .reo-current input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
         .reo-form .addr-manual { gap: 10px 12px; }
-        .reo-form .addr-toggle { margin-left: 6px; }
         .reo-meta { font-size: 0.85rem; overflow-wrap: anywhere; color: var(--muted); }
         @media (max-width: 600px) { .reo-form, .reo-form.llc-entry.is-editing { grid-template-columns: minmax(0, 1fr); } }
         /* Your profile: a line with nothing on file gets a warning icon before its name */
@@ -137,10 +134,10 @@
         .missing-icon svg { width: 17px; height: 17px; }
         .detail-dialog .dd-editor { margin: 4px 0 2px; }
         .detail-dialog .cf-input { max-width: 220px; }
-        .client-empty { margin-top: 14px; color: var(--muted); }
+        .client-empty { color: var(--muted); }
         /* --- Usage (admins): a row per service, its details under it --- */
-        .usage-list { list-style: none; display: grid; gap: 16px; }
-        .usage-item { padding: 16px 18px; border-radius: var(--r); border: 1px solid var(--line); }
+        .usage-list { list-style: none; display: grid; gap: 10px; }
+        .usage-item { padding: 16px; border-radius: var(--r-box); background: var(--tint); }
         .usage-item summary { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; list-style: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
         .usage-item summary::-webkit-details-marker { display: none; }
         .usage-item summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 8px; border-radius: 8px; }
@@ -148,22 +145,22 @@
         .usage-item[open] summary svg { transform: rotate(180deg); }
         .usage-text { grid-column: 1 / -1; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
         .usage-text.is-out { font-weight: 500; color: var(--red); }
-        .usage-body { margin-top: 14px; padding-top: 4px; border-top: 1px solid var(--line); }
-        .usage-body .rate-row { padding: 10px 0; border-top: none; border-bottom: 1px solid var(--line); }
+        .usage-body { margin-top: 14px; padding-top: 4px; border-top: 2px solid var(--rule); }
+        .usage-body .rate-row { padding: 10px 0; border-top: none; border-bottom: 1px solid var(--rule); }
         .usage-problem { display: flex; align-items: flex-start; gap: 10px; width: 100%; }
         .usage-problem svg { flex: none; width: 20px; height: 20px; margin-top: 3px; color: var(--red); }
         .usage-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
         .usage-name { font-weight: 500; font-size: 1.02rem; }
-        .usage-pill { padding: 5px 12px; border-radius: 999px; font-size: 0.92rem; font-weight: 500; color: var(--green); border: 1px solid var(--line-strong); }
+        .usage-pill { padding: 5px 12px; border-radius: 999px; font-size: 0.92rem; font-weight: 500; color: var(--green); background: var(--white); }
         .usage-pill.is-out { color: var(--red); }
         .usage-pill.is-idle { color: inherit; }
         .usage-used { font-size: 1.8rem; font-weight: 600; line-height: 1; }
-        .usage-bar { grid-column: 1 / -1; display: block; margin-top: 6px; height: 10px; border-radius: 999px; overflow: hidden; border: 1px solid var(--line); }
+        .usage-bar { grid-column: 1 / -1; display: block; margin-top: 6px; height: 8px; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--accent) 20%, var(--white)); }
         .usage-bar span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transform-origin: left; }
         .usage-bar.is-high span { background: #b07a10; }
         .usage-bar.is-full span { background: var(--red); }
         .usage-notes { margin-top: 14px; display: grid; gap: 4px; font-size: 0.9rem; }
-        .usage-foot { margin-top: 18px; font-size: 0.9rem; }
+        .usage-foot { font-size: 0.9rem; color: var(--muted); }
         .usage-foot a { color: var(--accent-text); }
         .gemini-alert { margin-top: 14px; color: var(--red); }
         .gemini-alert a { color: inherit; }
@@ -178,7 +175,7 @@
         .rate-change.is-down { color: var(--green); }
         .rate-change.is-flat { color: var(--muted); }
         .rate-rows { margin-top: 14px; display: grid; gap: 8px; }
-        .rate-row { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--line); font-size: 0.92rem; }
+        .rate-row { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--rule); font-size: 0.92rem; }
         .rate-row .k { color: var(--muted); }
         .rate-row .v { font-weight: 500; text-align: right; }
         .rate-row .v small { display: block; font-weight: normal; color: var(--muted); }
@@ -187,12 +184,12 @@
         .rate-kind-head + .rate-big { margin-top: 2px; }
         /* FHA, VA and Jumbo: a tile each */
         .rate-kinds { margin-top: 12px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-        .rate-kind { padding: 8px 12px; border-radius: var(--r); background: none; font-variant-numeric: tabular-nums; border: 1px solid var(--line); }
+        .rate-kind { padding: 10px 12px; border-radius: 12px; background: var(--white); font-variant-numeric: tabular-nums; }
         .rate-kind .k { display: block; font-size: 0.92rem; color: var(--muted); }
         .rate-kind b { display: block; font-size: 1.25rem; }
         .rate-kind .rate-change { font-size: 0.78rem; }
-        .rate-recent { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
-        .rate-day { padding: 6px 10px; border-radius: var(--r); background: none; font-size: 0.82rem; font-variant-numeric: tabular-nums; border: 1px solid var(--line); }
+        .rate-recent { margin-top: 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; }
+        .rate-day { padding: 8px 12px; border-radius: 12px; background: var(--white); font-size: 0.82rem; font-variant-numeric: tabular-nums; }
         .rate-day b { display: block; font-size: 0.95rem; }
         .rate-card-actions a { font-size: 0.85rem; color: var(--accent-text); }
         @media (max-width: 520px) {
@@ -202,12 +199,12 @@
         }
         /* --- Lenders (admins) --- */
         .ln-products { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-        .ln-product { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); color: inherit; font-family: inherit; font-size: 0.88rem; font-weight: 500; cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease; }
+        .ln-product { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 16px; border: 1.5px solid var(--edge); border-radius: 12px; background: var(--white); color: inherit; font-family: inherit; font-size: 0.92rem; font-weight: 500; cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease; }
         .ln-product svg { width: 14px; height: 14px; }
-        .ln-product.is-add { color: var(--accent-text); }
+        .ln-product.is-add { border: 1.5px dashed var(--line-strong); background: none; color: var(--accent-text); }
         @media (hover: hover) { .ln-product:hover { color: var(--accent-text); } }
         .ln-accounts { display: grid; gap: 4px; margin-top: 6px; }
-        .field .ln-accounts label.tc-check { display: flex; gap: 10px; align-items: flex-start; margin: 6px 0 0 6px; font-weight: normal; font-size: 0.95rem; }
+        .field .ln-accounts label.tc-check { display: flex; gap: 10px; align-items: flex-start; margin: 6px 0 0; font-weight: normal; font-size: 0.95rem; }
         .ln-accounts .tc-check input { width: 20px; height: 20px; min-height: 0; padding: 0; margin: 1px 0 0 0; border: none; }
         .ln-accounts .ln-bank { font-size: 0.84rem; color: var(--muted); }
         .edit-dialog.tc-dialog { max-width: 680px; }
@@ -356,93 +353,42 @@
             .tc-row.is-std-endorse.is-head { display: none; }
         }
         /* --- Lists of companies and lenders (admins) --- */
-        .mp-intro { margin-top: 6px; font-size: 0.92rem; color: var(--muted); }
-        .mp-list { list-style: none; margin-top: 16px; display: grid; gap: 18px; }
-        .mp-item { display: flex; align-items: flex-start; gap: 14px; padding: 18px; border-radius: var(--r); border: 1px solid var(--line); }
-        .mp-text { flex: 1; min-width: 0; }
-        .mp-title { font-weight: 500; font-size: 1.02rem; overflow-wrap: anywhere; }
+        .mp-intro { font-size: 0.92rem; color: var(--muted); text-wrap: pretty; }
+        .mp-list { list-style: none; display: grid; gap: 10px; }
+        .mp-item { position: relative; padding: 16px; border-radius: var(--r-box); background: var(--tint); }
+        .mp-item > .edit-btn { position: absolute; top: 12px; right: 12px; }
+        .mp-title { display: flex; align-items: center; min-height: 36px; padding-right: 52px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
         .mp-desc { margin-top: 4px; font-size: 0.9rem; overflow-wrap: anywhere; }
-        .mp-foot { margin-top: 16px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-        .mp-foot .btn { margin: 0; }
+        .mp-foot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+        .mp-foot .btn { flex: 1 1 100%; }
         .mp-foot .cf-saved { margin: 0; }
         /* Lenders card: how the upfront mortgage insurance premium is estimated (one line per setting) */
-        .mi-set { margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--line); }
-        .mi-set .cf-group-title { margin: 0; }
         .mi-input { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
         .mi-input .cf-input { width: 160px; text-align: right; }
         .mi-unit { font-weight: 500; }
         /* Commission Split card (and the mortgage insurance settings): a row per setting, the past transactions, and this
            year's numbers */
-        .split-settings, .split-year { list-style: none; margin: 8px 0 0 0; padding: 0; }
-        .split-row, .split-year-row { display: flex; align-items: center; gap: 14px; min-height: 62px; padding: 10px 0; border-bottom: 1px solid var(--line); }
-        :is(.split-row, .split-year-row, .cf-row):last-child { border-bottom: none; }
-        .split-row-text { flex: 1; min-width: 0; }
-        .split-row-label { display: block; font-weight: 500; }
-        .split-row-text small { display: block; margin-top: 2px; font-size: 0.84rem; color: var(--muted); }
-        .split-row-value { flex: 0 0 auto; font-weight: 500; color: var(--accent-text); text-align: right; }
-        .split-row-value.is-empty { color: inherit; font-weight: normal; font-style: italic; }
-        .split-year-row .split-row-value { font-size: 1.2rem; }
         .split-row-note { margin: 0; font-size: 0.88rem; color: var(--muted); }
         .split-load-error { font-size: 0.9rem; font-weight: 500; color: var(--red); }
         .split-load-error:empty { display: none; }
         .split-dollar { font-weight: 500; color: var(--muted); }
-        .split-section-title { margin: 26px 0 0 0; padding-top: 18px; border-top: 1px solid var(--line); }
-        .split-section-title.is-first { margin-top: 8px; padding-top: 0; border-top: none; }
-        .split-row-value.is-text { white-space: normal; overflow-wrap: anywhere; }
-        /* A setting that comes from the profile: a lock in place of the edit button */
-        .split-txns { display: grid; gap: 12px; margin-top: 12px; }
+        .split-txns { display: grid; gap: 10px; }
+        .split-txn { padding: 12px 12px 12px 16px; border: none; border-radius: 12px; }
         .split-empty { margin: 0; font-style: italic; color: var(--muted); }
         .split-txn-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 0.92rem; }
         .split-txn-text b { font-size: 1.08rem; overflow-wrap: anywhere; }
         .reo-form .money-in { position: relative; }
         .reo-form .money-in::before { content: '$'; position: absolute; left: 16px; top: 50%; transform: translateY(-50%); font-weight: 500; color: var(--accent-text); pointer-events: none; }
         .reo-form .money-in .cf-input { padding-left: 30px; }
-        @media (max-width: 600px) {
-            .split-row, .split-year-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; }
-            .split-row-value { grid-column: 1; text-align: left; }
-            .split-row .edit-btn { grid-column: 2; grid-row: 1 / span 2; }
-        }
         .mp-actions { align-items: center; }
         .mp-delete { margin-right: auto; padding: 8px 4px; border: none; background: none; font-family: inherit; font-size: 0.95rem; font-weight: 500; color: var(--red); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
         .mp-delete:disabled { opacity: 0.5; cursor: wait; }
-        @media (max-width: 600px) {
-            .mp-item { gap: 12px; padding: 12px; }
-            .mp-actions .mp-delete { margin: 6px auto 0 auto; }
-        }
-        @media (max-width: 600px) {
-            .cf-row { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; row-gap: 3px; }
-            .cf-label { grid-column: 1; }
-            .cf-value { grid-column: 1; text-align: left; }
-            .cf-row .edit-btn { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
-            .yn { display: flex; }
-            .yn label { flex: 1; }
-        }
-        /* --- Settings rows --- */
-        .setting-list { list-style: none; margin-bottom: -12px; }
-        .setting-row { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); }
-        /* Your profile's sections (Profile, Buyer Settings) */
-        .setting-section-title { margin: 26px 0 8px 0; font-size: 0.92rem; font-weight: 500; color: var(--muted); }
-        h2 + .setting-section-title { margin-top: 0; }
-        .setting-value .sv-line { display: block; white-space: nowrap; }
-        .setting-value .sv-line + .sv-line { font-size: 0.92em; color: var(--muted); }
-        .setting-label { font-weight: 500; flex: 0 1 auto; }
-        .setting-value { flex: 1; min-width: 0; text-align: right; overflow-wrap: anywhere; }
-        .setting-value.is-empty { font-style: italic; color: var(--muted); }
-        /* Income & Debt with nothing on file: a yellow note (shown on phones too) */
-        .page-message { min-height: 1.4em; margin: 14px 4px 0 4px; font-size: 0.95rem; font-weight: 500; }
-        .page-message:empty { min-height: 0; margin: 0; }
+        @media (max-width: 600px) { .mp-actions .mp-delete { margin: 6px auto 0 auto; } }
+        @media (max-width: 600px) { .yn { display: flex; } .yn label { flex: 1; } }
+        .page-message { font-size: 0.95rem; font-weight: 500; }
+        .page-message:empty { display: none; }
         .page-message.is-error { color: var(--red); }
         .page-message.is-success { color: var(--accent-text); }
-        /* --- Edit pop-up (centered card on desktop, slides up from the bottom on phones) --- */
-        @media (max-width: 600px) {
-            /* Phones: label on top, value(s) underneath, pencil on the right */
-            .setting-row { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; row-gap: 3px; padding: 14px 0; }
-            .setting-label { grid-column: 1; font-size: 0.95rem; }
-            .setting-value { grid-column: 1; text-align: left; color: var(--muted); }
-            .setting-row .edit-btn { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
-            /* The Start button already says nothing is on file, so skip the "Not added yet" text on phones */
-            .setting-value.is-empty { visibility: hidden; }
-        }
     </style>
 </head>
 <body class="is-checking">
@@ -470,45 +416,41 @@
     <main>
         <div class="card-group">
         <section class="main-card">
-            <h2>Edit Your Information</h2>
-            <h3 class="setting-section-title">Profile</h3>
+            <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><circle cx="8.5" cy="11" r="2"/><path d="M5.5 16a3 3 0 0 1 6 0"/><path d="M15 10h3.5"/><path d="M15 14h3.5"/></svg></span><h2>Edit Your Information</h2></div>
+            <div class="settings-section">
+            <h3>Profile</h3>
             <ul class="setting-list">
                 <li class="setting-row">
                     <span class="setting-label">Legal Name</span>
-                    <span class="setting-value" id="name-value">Loading...</span>
-                    <button type="button" class="edit-btn" id="edit-name" aria-label="Edit your legal name" title="Edit" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg></button>
+                    <button type="button" class="val" id="edit-name" aria-label="Edit your legal name" disabled><span class="setting-value" id="name-value">Loading...</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg></button>
                 </li>
                 <li class="setting-row">
                     <span class="setting-label">Preferred Name</span>
-                    <span class="setting-value" id="preferred-value">Loading...</span>
-                    <button type="button" class="edit-btn" id="edit-preferred" aria-label="Edit your preferred name" title="Edit" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg></button>
+                    <button type="button" class="val" id="edit-preferred" aria-label="Edit your preferred name" disabled><span class="setting-value" id="preferred-value">Loading...</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg></button>
                 </li>
-                <li class="setting-row">
+                <li class="setting-row is-email">
                     <span class="setting-label">Email</span>
-                    <span class="setting-value" id="email-value">Loading...</span>
-                    <button type="button" class="edit-btn" id="edit-email" aria-label="Edit your email" title="Edit" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg></button>
+                    <button type="button" class="val" id="edit-email" aria-label="Edit your email" disabled><span class="setting-value" id="email-value">Loading...</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg></button>
                 </li>
             </ul>
+            </div>
             <!-- Buyer Settings: Income & Debt and the details loan programs ask about (buyers: BUYER = TRUE in ACCOUNT LIST),
                  then LLCs (buyers, flipper buyers, flipper sellers and landlords). Hidden when none of its lines are. -->
-            <div class="setting-section" id="buyer-section" hidden>
-                <h3 class="setting-section-title">Buyer Settings</h3>
+            <div class="settings-section" id="buyer-section" hidden>
+                <h3>Buyer Settings</h3>
                 <ul class="setting-list" id="buyer-list">
                     <li class="setting-row" id="income-row" hidden>
                         <span class="setting-label">Income &amp; Debt</span>
-                        <span class="setting-value" id="income-value">Loading...</span>
-                        <button type="button" class="edit-btn" id="edit-income" aria-label="Edit your income and debt" title="Edit" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg></button>
+                        <button type="button" class="val" id="edit-income" aria-label="Edit your income and debt" disabled><span class="setting-value" id="income-value">Loading...</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg></button>
                     </li>
                     <!-- (the loan program details go here, after Income & Debt) -->
                     <li class="setting-row" id="llcs-row" hidden>
                         <span class="setting-label">LLCs</span>
-                        <span class="setting-value" id="llcs-value">Loading...</span>
-                        <button type="button" class="edit-btn" id="edit-llcs" aria-label="Edit your LLCs" title="Edit" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg></button>
+                        <button type="button" class="val" id="edit-llcs" aria-label="Edit your LLCs" disabled><span class="setting-value" id="llcs-value">Loading...</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg></button>
                     </li>
                     <li class="setting-row" id="trusts-row" hidden>
                         <span class="setting-label">Trusts</span>
-                        <span class="setting-value" id="trusts-value">Loading...</span>
-                        <button type="button" class="edit-btn" id="edit-trusts" aria-label="Edit your trusts" title="Edit" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg></button>
+                        <button type="button" class="val" id="edit-trusts" aria-label="Edit your trusts" disabled><span class="setting-value" id="trusts-value">Loading...</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg></button>
                     </li>
                 </ul>
             </div>
@@ -516,7 +458,7 @@
         </section>
 
         <section class="main-card reveal" id="your-agent-card">
-            <h2>Your Agent</h2>
+            <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><h2>Your Agent</h2></div>
             <div class="agent">
                 <img src="/images/andrew-marth.webp" alt="" width="84" height="84">
                 <div>
@@ -532,13 +474,13 @@
 
         <!-- (only on phones that can vibrate, and for this phone only) -->
         <section class="main-card reveal" id="vibration-card" hidden>
-            <h2>Vibration</h2>
+            <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4.5 9v6"/><path d="M1.5 10.5v3"/><path d="M19.5 9v6"/><path d="M22.5 10.5v3"/></svg></span><h2>Vibration</h2></div>
             <p class="muted">A short buzz when something saves, a task is done, or there's big news. Only on this phone.</p>
             <label class="llc-none"><input type="checkbox" id="vibration-on"><span>Vibrate on this phone</span></label>
         </section>
 
         <section class="main-card reveal" id="sign-out-card">
-            <h2>Sign Out</h2>
+            <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9.5"/></svg></span><h2>Sign Out</h2></div>
             <p class="muted">You'll need a new text code to sign in again on this device.</p>
             <button type="button" class="btn" id="sign-out">Sign Out</button>
         </section>
@@ -549,8 +491,7 @@
         <div class="card-group">
         <!-- Any client's details -->
         <section class="main-card agent-card" id="clients-card" hidden>
-            <h2>Edit Clients</h2>
-            <span class="card-tag">Agent</span>
+            <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4"/><path d="M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg></span><h2>Edit Clients</h2><span class="card-tag">Agent</span></div>
             <div id="client-picker"></div>
             <p class="cf-saved" id="cf-saved" role="status"></p>
             <div class="client-lines" id="client-list" hidden></div>
@@ -558,8 +499,7 @@
 
         <!-- Today's interest rate (Mortgage News Daily's, pulled each weekday afternoon) -->
         <section class="main-card admin-card" id="rate-card" hidden>
-            <h2>Today's Interest Rate</h2>
-            <span class="card-tag">Admin</span>
+            <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg></span><h2>Today's Interest Rate</h2><span class="card-tag">Admin</span></div>
             <div class="card-summary" id="rate-summary">Loading...</div>
             <button type="button" class="fold-toggle" data-fold aria-expanded="false" aria-controls="rate-fold"><span>Show All Rates</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
             <div class="card-more" id="rate-fold" hidden>
@@ -576,8 +516,7 @@
 
         <!-- What every service behind the portal has used -->
         <section class="main-card admin-card" id="usage-card" hidden>
-            <h2>Usage</h2>
-            <span class="card-tag">Admin</span>
+            <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18a9 9 0 1 1 16 0"/><path d="m12 14 4-5"/><circle cx="12" cy="14" r="1"/></svg></span><h2>Usage</h2><span class="card-tag">Admin</span></div>
             <div class="card-summary" id="usage-summary">Loading...</div>
             <button type="button" class="fold-toggle" data-fold aria-expanded="false" aria-controls="usage-fold"><span>Show Usage</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
             <div class="card-more" id="usage-fold" hidden>
@@ -587,8 +526,7 @@
 
         <!-- Admins only: each title company's filed escrow and title fees -->
         <section class="main-card admin-card" id="title-card" hidden>
-            <h2>Title Companies</h2>
-            <span class="card-tag">Admin</span>
+            <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v17"/><path d="M15 9h3a1 1 0 0 1 1 1v11"/><path d="M3 21h18"/><path d="M8.5 7.5h3"/><path d="M8.5 11.5h3"/><path d="M8.5 15.5h3"/></svg></span><h2>Title Companies</h2><span class="card-tag">Admin</span></div>
             <div class="card-summary" id="title-summary">Loading...</div>
             <button type="button" class="fold-toggle" data-fold aria-expanded="false" aria-controls="title-fold"><span>Show Title Companies</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
             <div class="card-more" id="title-fold" hidden>
@@ -606,8 +544,7 @@
 
         <!-- Admins only: each lender, the lender accounts linked to it and its loan products -->
         <section class="main-card admin-card" id="lender-card" hidden>
-            <h2>Lenders</h2>
-            <span class="card-tag">Admin</span>
+            <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-6 9 6z"/><path d="M5 10v8"/><path d="M10 10v8"/><path d="M14 10v8"/><path d="M19 10v8"/><path d="M3 21h18"/></svg></span><h2>Lenders</h2><span class="card-tag">Admin</span></div>
             <div class="card-summary" id="lender-summary">Loading...</div>
             <button type="button" class="fold-toggle" data-fold aria-expanded="false" aria-controls="lender-fold"><span>Show Lenders</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
             <div class="card-more" id="lender-fold" hidden>
@@ -621,18 +558,17 @@
                     <span class="cf-saved" id="ln-saved" role="status"></span>
                 </div>
                 <!-- How a conventional loan's upfront mortgage insurance is estimated (settings mortgageInsurance) -->
-                <div class="mi-set" id="mi-set" hidden>
-                    <h3 class="cf-group-title">Upfront Mortgage Insurance</h3>
+                <div class="settings-section" id="mi-set" hidden>
+                    <h3>Upfront Mortgage Insurance</h3>
                     <p class="mp-intro">For conventional loans (and jumbo or non-conforming ones with mortgage insurance), paying the premium once at closing is estimated from the lender’s annual premium: the monthly premiums until the loan is expected to reach the LTV below, as the balance is paid down and the home’s value grows, each discounted back to closing. Every lender’s loan products use these.</p>
-                    <div id="mi-rows"></div>
+                    <div class="setting-list" id="mi-rows"></div>
                 </div>
             </div>
         </section>
 
         <!-- Admins only: what a new property's page starts with, besides each client's own preferences (settings pageDefaults) -->
         <section class="main-card admin-card" id="defaults-card" hidden>
-            <h2>Default Values</h2>
-            <span class="card-tag">Admin</span>
+            <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10"/><path d="M18 7h2"/><path d="M4 17h2"/><path d="M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></span><h2>Default Values</h2><span class="card-tag">Admin</span></div>
             <div class="card-summary" id="defaults-summary">Loading...</div>
             <button type="button" class="fold-toggle" data-fold aria-expanded="false" aria-controls="defaults-fold"><span>Show Default Values</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
             <div class="card-more" id="defaults-fold" hidden>
@@ -646,24 +582,34 @@
              the rest), the brokerage's flat fee and yearly cap, past transactions, and this year's progress toward the cap
              (settings commissionSplit). Each setting and each transaction is edited and saved on its own. -->
         <section class="main-card admin-card" id="split-card" hidden>
-            <h2>Brokerage &amp; Commission</h2>
-            <span class="card-tag">Admin</span>
+            <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.5A9 9 0 1 1 11.5 3"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg></span><h2>Brokerage &amp; Commission</h2><span class="card-tag">Admin</span></div>
             <div class="card-summary" id="split-summary">Loading...</div>
             <button type="button" class="fold-toggle" data-fold aria-expanded="false" aria-controls="split-fold"><span>Show Brokerage &amp; Commission</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
             <div class="card-more" id="split-fold" hidden>
                 <p class="mp-intro">The brokerage’s and agent’s details for contracts, how each commission splits between the agent and the brokerage, the brokerage’s flat fee and cap, and the sales that count toward the cap.</p>
-                <h3 class="cf-group-title split-section-title is-first">Brokerage</h3>
-                <ul class="split-settings" id="split-brokerage"></ul>
-                <h3 class="cf-group-title split-section-title">Agent</h3>
-                <ul class="split-settings" id="split-agent"></ul>
-                <h3 class="cf-group-title split-section-title">Commission Split</h3>
-                <ul class="split-settings" id="split-settings"></ul>
-                <h3 class="cf-group-title split-section-title">Past Transactions</h3>
-                <p class="mp-intro">Each sale’s address, gross commission income (GCI) and closing date.</p>
-                <div class="split-txns" id="split-txns"></div>
-                <button type="button" class="slot-add" id="split-add-txn">+ Add Transaction</button>
-                <h3 class="cf-group-title split-section-title" id="split-year-title">This Year</h3>
-                <ul class="split-year" id="split-year"></ul>
+                <div class="settings-section">
+                    <h3>Brokerage</h3>
+                    <ul class="setting-list" id="split-brokerage"></ul>
+                </div>
+                <div class="settings-section">
+                    <h3>Agent</h3>
+                    <p class="mp-intro">Your name, phone and email come from your profile.</p>
+                    <ul class="setting-list" id="split-agent"></ul>
+                </div>
+                <div class="settings-section">
+                    <h3>Commission Split</h3>
+                    <ul class="setting-list" id="split-settings"></ul>
+                </div>
+                <div class="settings-section">
+                    <h3>Past Transactions</h3>
+                    <p class="mp-intro">Each sale’s address, gross commission income (GCI) and closing date.</p>
+                    <div class="split-txns" id="split-txns"></div>
+                    <button type="button" class="slot-add" id="split-add-txn">+ Add Transaction</button>
+                </div>
+                <div class="box">
+                    <h3 id="split-year-title">This Year</h3>
+                    <ul class="sums" id="split-year"></ul>
+                </div>
                 <p class="cf-error split-load-error" id="split-error" role="alert"></p>
             </div>
         </section>
@@ -673,10 +619,9 @@
              A group of its own, so it stands apart -->
         <div class="card-group">
         <section class="main-card admin-card" id="marthsign-card" hidden>
-            <h2>BluChimeSign Admin</h2>
-            <span class="card-tag">Admin</span>
+            <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span><h2>BluChimeSign Admin</h2><span class="card-tag">Admin</span></div>
             <p class="card-summary">BluChimeSign’s documents, signers, users, organisations and teams, and the contract templates a Buyer Breakdown's offer is made from.</p>
-            <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px">
+            <div style="display: grid; gap: 10px">
                 <a class="btn" href="/bluchimesign-admin">Open BluChimeSign Admin</a>
                 <a class="btn" href="/contract-templates">Open Contract Templates</a>
             </div>
@@ -731,7 +676,7 @@
             </div>
             <div class="field">
                 <label>Linked Lender Accounts</label>
-                <p class="muted" style="margin:0 0 0 6px;font-size:0.88rem">Lender accounts that work for this lender. They see its loan products on their home page, and loan products they add go under it.</p>
+                <p class="muted" style="margin:0;font-size:0.88rem">Lender accounts that work for this lender. They see its loan products on their home page, and loan products they add go under it.</p>
                 <div class="ln-accounts" id="ln-accounts"></div>
             </div>
             <p class="form-message" id="ln-message" role="alert"></p>
@@ -930,7 +875,7 @@
 
     <script type="module">
         import { firebaseConfig, isConfigured, PORTAL_API_URL, FIREBASE_SDK } from '/firebase-config.js';
-        import { monthlyIncome, monthlyDebts, createIncomeEditor } from '/income-editor.js';
+        import { monthlyIncome, createIncomeEditor } from '/income-editor.js';
         import { fitSheetToKeyboard } from '/keyboard-fit.js';
         // Phones: every edit pop-up stays above the on-screen keyboard (the income pop-up's is set up as it opens)
         document.querySelectorAll('dialog.edit-dialog').forEach(d => fitSheetToKeyboard(d));
@@ -979,7 +924,7 @@
             saveBtn.classList.toggle('is-loading', saving);
         }
 
-        // A line with information on file gets the pencil; an empty line gets an "Add" button instead
+        // A line with information on file shows it with the pencil; an empty line says Add
         const PENCIL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg>';
         const PLUS_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v8"/><path d="M8 12h8"/></svg>';
         const WARN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>';
@@ -990,13 +935,14 @@
             try { localStorage.setItem('vibration', vibration.checked ? 'on' : 'off'); } catch (err) { console.error(err); }
             motion.buzz();
         });
-        function setLineButton(btn, hasData, what) {
-            btn.classList.toggle('is-start', !hasData);
-            btn.innerHTML = hasData ? PENCIL_ICON : '<span class="start-text">Add</span>' + PLUS_ICON;
-            btn.setAttribute('aria-label', (hasData ? 'Edit ' : 'Add ') + what);
-            btn.title = hasData ? 'Edit' : 'Add';
+        function setLineButton(btn, shown, what) {
+            const value = btn.querySelector('.setting-value');
+            value.innerHTML = escapeHtml(shown || 'Add').replace('@', '@<wbr>');
+            value.classList.toggle('is-empty', !shown);
+            btn.querySelector('svg').outerHTML = shown ? PENCIL_ICON : PLUS_ICON;
+            btn.setAttribute('aria-label', shown ? 'Edit ' + what + ': ' + shown : 'Add ' + what);
             btn.disabled = false;
-            markLineMissing(btn.closest('.setting-row'), !hasData);
+            markLineMissing(btn.closest('.setting-row'), !shown);
         }
         // A line with nothing on file gets a warning icon before its name
         function markLineMissing(row, missing) {
@@ -1017,15 +963,9 @@
             lastAccountRow = row;
             profile = { firstName: findValue(row, 'first name'), lastName: findValue(row, 'last name'), preferred: String(findValue(row, 'preferred name')).trim(), email: String(findValue(row, 'email')).trim() };
             const full = `${profile.firstName} ${profile.lastName}`.trim();
-            nameValue.textContent = full || 'Not added yet';
-            nameValue.classList.toggle('is-empty', !full);
-            setLineButton(editBtn, Boolean(full), 'your legal name');
-            preferredValue.textContent = profile.preferred || 'Not added yet';
-            preferredValue.classList.toggle('is-empty', !profile.preferred);
-            setLineButton(preferredBtn, Boolean(profile.preferred), 'your preferred name');
-            emailValue.textContent = profile.email || 'Not added yet';
-            emailValue.classList.toggle('is-empty', !profile.email);
-            setLineButton(emailBtn, Boolean(profile.email), 'your email');
+            setLineButton(editBtn, full, 'your legal name');
+            setLineButton(preferredBtn, profile.preferred, 'your preferred name');
+            setLineButton(emailBtn, profile.email, 'your email');
             showMyHoldings(row);
         }
 
@@ -1243,10 +1183,10 @@
             } catch (e) { list = []; }
             return { list, none: s === '[]' };
         }
-        // What a line shows: the names (with titles), "I do not have an LLC", or '' (not answered)
+        // What a line shows: the name (one), "2 LLCs", "None", or '' (not answered)
         function holdingsText(kind, raw) {
             const h = holdingsOf(raw);
-            return h.list.length ? h.list.map(l => l.name + (l.title ? ' (' + l.title + ')' : '')).join(', ') : h.none ? HOLDINGS[kind].none : '';
+            return h.list.length === 1 ? h.list[0].name : h.list.length ? h.list.length + ' ' + HOLDINGS[kind].label : h.none ? 'None' : '';
         }
         // Your own account row's value (before LLCS was first saved: the old Flipper LLC; Edit Clients' values come with it
         // folded in by the API)
@@ -1434,10 +1374,7 @@
                 myHoldings[kind] = holdingsRaw(row, kind);
                 const text = holdingsText(kind, myHoldings[kind]);
                 document.getElementById(kind + '-row').hidden = !can;
-                const valueEl = document.getElementById(kind + '-value');
-                valueEl.textContent = text || 'Not added yet';
-                valueEl.classList.toggle('is-empty', !text);
-                setLineButton(document.getElementById('edit-' + kind), Boolean(text), 'your ' + HOLDINGS[kind].label);
+                setLineButton(document.getElementById('edit-' + kind), text, 'your ' + HOLDINGS[kind].label);
             });
             showBuyerSection();
         }
@@ -1477,10 +1414,10 @@
             try { const parsed = JSON.parse(s || '[]'); if (Array.isArray(parsed)) list = parsed.filter(p => p && p.STREET); } catch (e) { list = []; }
             return { list, none: s === '[]' };
         }
-        // What a line shows: the address (one property), "3 properties", "I have never owned real estate", or '' (not answered)
+        // What a line shows: the address (one property), "3 Properties", "None", or '' (not answered)
         function reoText(raw) {
             const r = reoOf(raw);
-            return r.list.length === 1 ? r.list[0].STREET : r.list.length ? r.list.length + ' properties' : r.none ? 'I have never owned real estate' : '';
+            return r.list.length === 1 ? r.list[0].STREET : r.list.length ? r.list.length + ' Properties' : r.none ? 'None' : '';
         }
         // Your own account row's value
         function reoRaw(row) {
@@ -1851,7 +1788,7 @@
         }
         function detailText(kind, raw) {
             const v = String(raw === undefined || raw === null ? '' : raw).trim();
-            if (kind === 'groups') { const list = groupList(v); return list.length ? list.join(', ') : saidNoGroups(v) ? NO_GROUPS : 'None'; }
+            if (kind === 'groups') { const list = groupList(v); return list.length === 1 ? list[0] : list.length ? list.length + ' Groups' : saidNoGroups(v) ? 'None' : ''; }
             return v;
         }
         const ynHtml = (name, label, on) => '<div class="yn" role="radiogroup" aria-label="' + escapeHtml(label) + '">'
@@ -1891,7 +1828,9 @@
         // Credit scores are digits only
         document.addEventListener('input', e => { if (e.target.matches('[data-detail="score"]')) e.target.value = e.target.value.replace(/\D/g, ''); });
         const sameDetail = (kind, a, b) => (kind === 'groups' ? JSON.stringify(groupList(a, GROUP_CHOICES)) === JSON.stringify(groupList(b, GROUP_CHOICES)) : String(a === undefined || a === null ? '' : a) === String(b === undefined || b === null ? '' : b));
-        const CF_PENCIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg>';
+        // A line's value, as a field with a pencil: it opens what changes it (dashed while it's empty)
+        const valButton = (attrs, name, shown) => '<button type="button" class="val" ' + attrs + ' aria-label="Edit ' + escapeHtml(name + ': ' + (shown || 'Not set')) + '"><span' + (shown ? '' : ' class="is-empty"') + '>'
+            + escapeHtml(shown || 'Not set').replace('@', '@<wbr>') + '</span>' + PENCIL_ICON + '</button>';
         const clientList = document.getElementById('client-list');
         const cfSaved = document.getElementById('cf-saved');
         let clients = [];
@@ -1901,11 +1840,11 @@
         let clientUser = null;
 
         function lineValue(line, v) {
-            if (line.kind === 'bool') return !v[line.cols[0]] ? 'No' : 'Yes' + (line.preferences ? preferencesNote(line.preferences, client) : '');
+            if (line.kind === 'bool') return v[line.cols[0]] ? 'Yes' : 'No';
             if (line.kind === 'income') {
                 const inc = (client && client.income) || {};
                 const monthly = monthlyIncome(inc);
-                return monthly > 0 ? wholeMoney.format(monthly) + ' / mo income · ' + wholeMoney.format(monthlyDebts(inc)) + ' / mo debt' : '';
+                return monthly > 0 ? wholeMoney.format(monthly) + ' a month' : '';
             }
             if (DETAIL_KINDS.includes(line.kind)) return detailText(line.kind, v[line.cols[0]]);
             if (line.kind === 'llcs' || line.kind === 'trusts') return holdingsText(line.kind, v[line.cols[0]]);
@@ -1938,15 +1877,15 @@
             clientList.hidden = !client;
             if (!client) return;
             const v = client.values;
-            clientList.innerHTML = CLIENT_LINES.filter(line => !line.admin || agents).map(line => {
-                if (line.group) return '<h3 class="cf-group-title">' + line.group + '</h3>';
+            const groups = [];
+            CLIENT_LINES.filter(line => !line.admin || agents).forEach(line => {
+                if (line.group) { groups.push({ title: line.group, rows: '' }); return; }
                 const hidden = line.when && !line.when(v) ? ' hidden' : '';
-                const value = lineValue(line, v);
-                const cls = line.kind === 'bool' ? (v[line.cols[0]] ? ' is-yes' : ' is-no') : (value && value !== 'None' ? '' : ' is-empty');
-                return '<div class="cf-row" data-line="' + line.key + '"' + hidden + '><span class="cf-label">' + escapeHtml(line.label) + '</span>'
-                    + '<span class="cf-value' + cls + '">' + escapeHtml(value || 'Not added') + '</span>'
-                    + '<button type="button" class="edit-btn" data-edit="' + line.key + '" aria-label="Edit ' + escapeHtml(line.label) + '" title="Edit">' + CF_PENCIL + '</button></div>';
-            }).join('');
+                const note = line.preferences && v[line.cols[0]] ? preferencesNote(line.preferences, client) : '';
+                groups.at(-1).rows += '<li class="cf-row' + (line.kind === 'email' ? ' is-email' : '') + '" data-line="' + line.key + '"' + hidden + '><span class="cf-label">' + escapeHtml(line.label) + (note ? '<small>' + note + '</small>' : '') + '</span>'
+                    + valButton('data-edit="' + line.key + '"', line.label, lineValue(line, v)) + '</li>';
+            });
+            clientList.innerHTML = groups.map(g => '<div class="settings-section"><h3>' + g.title + '</h3><ul class="setting-list">' + g.rows + '</ul></div>').join('');
         }
         function showClient(c) {
             client = c;
@@ -1976,7 +1915,7 @@
         // (some not answered, or gone, like a deleted loan product; or the loan's limits have changed since)
         const preferencesNote = (role, c) => {
             const { values, errors } = checkFields(PREFERENCES[role], preferencesOf(role, c), listsFor(c));
-            return blankFields(PREFERENCES[role], values).length ? ', preferences needed' : Object.keys(errors).length ? ', preferences need a look' : '';
+            return blankFields(PREFERENCES[role], values).length ? 'Preferences needed' : Object.keys(errors).length ? 'Preferences need a look' : '';
         };
         function openClientLine(line) {
             const target = client;
@@ -2122,7 +2061,7 @@
         let setupLists = {}, pageDefaults = {};
         const savedDefaults = group => { try { return JSON.parse(pageDefaults[group] || 'null'); } catch (e) { return null; } };
         const ROLE_NAMES = { BUYER: 'Buyers', SELLER: 'Sellers', FLIPPER: 'Flippers' };
-        const DEFAULT_ROWS = [['BUYER', 'Buyer Breakdowns'], ['SELLER', 'Seller Net Sheets'], ['FLIP', 'Flips']]
+        const DEFAULT_ROWS = [['BUYER', 'Homebuying Journey'], ['SELLER', 'Homeselling Journey'], ['FLIP', 'Fixin & Flippin']]
             .flatMap(([group, title]) => PAGE_DEFAULTS[group].map((s, i) => ({ group, heading: i ? '' : title, title: title + ': ' + s.name, label: s.name, fields: s.fields })))
             .concat(Object.keys(PREFERENCES).map((role, i) => ({ group: PREFERENCE_COLUMN(role), heading: i ? '' : 'Generic Preferences', title: 'Generic Preferences: ' + ROLE_NAMES[role], label: ROLE_NAMES[role], fields: genericFields(role), generic: true, from: MOVED_FROM[role] })));
         // (a limit can come from another section's loan product, so each section knows the whole page's values)
@@ -2131,16 +2070,18 @@
         const defaultLists = row => { const group = row.generic ? [] : PAGE_DEFAULTS[row.group].flatMap(s => s.fields); return { ...setupLists, group, saved: withStarts(group, savedDefaults(row.group), setupLists) }; };
         function drawDefaults() {
             document.getElementById('defaults-card').hidden = false;
-            document.getElementById('defaults-list').innerHTML = DEFAULT_ROWS.map((row, i) => {
+            const groups = [];
+            DEFAULT_ROWS.forEach((row, i) => {
                 const saved = savedDefaults(row.group);
                 const { values, errors } = checkFields(row.fields, withStarts(row.fields, savedOf(row), setupLists), defaultLists(row));
                 const blank = blankFields(row.fields, values).length;
                 const look = Object.keys(errors).length > 0;
-                const unsaved = row.generic && !saved;
-                return (row.heading ? '<h3 class="cf-group-title">' + row.heading + '</h3>' + (row.generic ? '<p class="mp-intro">Used for a client with no preferences of their own yet. Until these are saved, that client can’t add a property.</p>' : '') : '')
-                    + '<div class="split-row"><span class="split-row-label split-row-text">' + row.label + '</span><span class="split-row-value' + (unsaved || look ? '' : ' is-empty') + '">' + (unsaved ? 'Not saved yet' : look ? 'Needs a look' : blank ? blank + ' left blank' : 'All filled in') + '</span>'
-                    + '<button type="button" class="edit-btn" data-defaults="' + i + '" aria-label="Edit ' + row.title + '" title="Edit">' + CF_PENCIL + '</button></div>';
-            }).join('');
+                if (row.heading) groups.push({ title: row.heading, generic: row.generic, rows: '' });
+                groups.at(-1).rows += '<li class="split-row"><span class="split-row-text">' + row.label + '</span>'
+                    + valButton('data-defaults="' + i + '"', row.title, row.generic && !saved ? 'Not saved yet' : look ? 'Needs a look' : blank ? blank + ' left blank' : 'All filled in') + '</li>';
+            });
+            document.getElementById('defaults-list').innerHTML = groups.map(g => '<div class="settings-section"><h3>' + g.title + '</h3>'
+                + (g.generic ? '<p class="mp-intro">Used for a client with no preferences of their own yet. Until these are saved, that client can’t add a property.</p>' : '') + '<ul class="setting-list">' + g.rows + '</ul></div>').join('');
             const left = Object.keys(PREFERENCES).filter(role => !savedDefaults(PREFERENCE_COLUMN(role))).map(role => ROLE_NAMES[role].toLowerCase());
             showSummary('defaults', left.length ? 'Generic preferences not saved yet: ' + left.join(', ') : 'Everything is saved.');
         }
@@ -3460,7 +3401,7 @@
             const linked = new Set(l ? l.accounts : []);
             lnAccountsEl.innerHTML = lnAccounts.length ? lnAccounts.map(a => '<label class="tc-check"><input type="checkbox" value="' + esc(a.id) + '"' + (linked.has(a.id) ? ' checked' : '') + '><span>'
                 + esc(a.name) + (a.bank && !linked.has(a.id) ? ' <span class="ln-bank">(now ' + esc(a.bank) + ')</span>' : '') + '</span></label>').join('')
-                : '<p class="muted" style="margin:6px 0 0 6px">No accounts have the Lender role yet (Clients card).</p>';
+                : '<p class="muted" style="margin:6px 0 0">No accounts have the Lender role yet (Clients card).</p>';
             lnDialog.showModal();
             lnName.focus();
         }
@@ -3555,9 +3496,8 @@
         const miShown = (x, v) => String(x.pct ? Number((v * 100).toFixed(4)) : v);
         function renderMiSettings() {
             const s = miSettings(miRow);
-            miRows.innerHTML = MI_SETTINGS.map(x => '<div class="split-row"><div class="split-row-text"><span class="split-row-label">' + esc(x.label) + '</span><small>' + esc(x.help) + '</small></div>'
-                + '<span class="split-row-value">' + esc(miShown(x, s[x.key]) + (x.pct ? '' : ' ') + x.unit) + '</span>'
-                + '<button type="button" class="edit-btn" data-mi-edit="' + x.key + '" aria-label="Edit ' + esc(x.label) + '" title="Edit">' + PENCIL_ICON + '</button></div>').join('');
+            miRows.innerHTML = MI_SETTINGS.map(x => '<div class="split-row"><span class="split-row-text">' + esc(x.label) + '</span>'
+                + valButton('data-mi-edit="' + x.key + '"', x.label, miShown(x, s[x.key]) + (x.pct ? '' : ' ') + x.unit) + '<small>' + esc(x.help) + '</small></div>').join('');
             miSet.hidden = false;
         }
         miRows.addEventListener('click', e => {
@@ -3653,17 +3593,15 @@
             if (!d.address) return splitSaved(d.col);
             const v = k => splitSaved('BROKERAGE ' + k);
             const place = [v('CITY'), [v('STATE'), v('ZIP')].filter(Boolean).join(' ')].filter(Boolean).join(', ');
-            return [[v('STREET'), v('SUITE')].filter(Boolean).join(' '), place].filter(Boolean).join(', ');
+            return [v('STREET'), v('SUITE')].filter(Boolean).join(' ') || place;
         }
         function drawDetails() {
             Object.entries(DETAILS).forEach(([group, rows]) => {
                 document.getElementById('split-' + group).innerHTML = rows.map(d => {
                     const v = brokerDetailText(d);
-                    return '<li class="split-row"><div class="split-row-text"><span class="split-row-label">' + escapeHtml(d.label) + '</span>'
-                        + (d.locked ? '<small>From your profile</small>' : '') + '</div>'
-                        + '<span class="split-row-value is-text' + (v ? '' : ' is-empty') + '">' + escapeHtml(v || 'Not set') + '</span>'
-                        + (d.locked ? '<span class="edit-btn is-lock" role="img" aria-label="' + escapeHtml(d.label) + ' is locked: it comes from your profile" title="From your profile">' + LOCK_ICON + '</span>'
-                            : '<button type="button" class="edit-btn" data-detail="' + d.key + '" aria-label="Edit ' + escapeHtml(d.label) + '" title="Edit">' + PENCIL_ICON + '</button>') + '</li>';
+                    return '<li class="split-row' + (d.key === 'aemail' ? ' is-email' : '') + '"><span class="split-row-text">' + escapeHtml(d.label) + '</span>'
+                        + (d.locked ? '<span class="val is-locked"><span>' + escapeHtml(v || 'Not set').replace('@', '@<wbr>') + '</span>' + LOCK_ICON + '<span class="sr-only">Locked: it comes from your profile</span></span>'
+                            : valButton('data-detail="' + d.key + '"', d.label, v)) + '</li>';
                 }).join('');
             });
         }
@@ -3701,15 +3639,14 @@
 
         // --- The settings: a row each ---
         function settingText(s) {
-            if (!has(splitRow, s.col)) return 'Not set';
-            if (s.key === 'agent') return pctOf(splitRow['AGENT SPLIT']) + '% · brokerage ' + pctOf(1 - Number(splitRow['AGENT SPLIT'])) + '%';
+            if (!has(splitRow, s.col)) return '';
+            if (s.key === 'agent') return pctOf(splitRow['AGENT SPLIT']) + '%';
             if (s.key === 'cap' && !Number(splitRow['COMMISSION CAP'])) return 'No cap';
             return usd(splitRow[s.col]) + ' ' + s.unit;
         }
         function drawSettings() {
-            splitSettingsEl.innerHTML = SPLIT_SETTINGS.map(s => '<li class="split-row"><div class="split-row-text"><span class="split-row-label">' + escapeHtml(s.label) + '</span><small>' + escapeHtml(s.help) + '</small></div>'
-                + '<span class="split-row-value' + (has(splitRow, s.col) ? '' : ' is-empty') + '">' + escapeHtml(settingText(s)) + '</span>'
-                + '<button type="button" class="edit-btn" data-edit="' + s.key + '" aria-label="Edit ' + escapeHtml(s.label) + '" title="Edit">' + PENCIL_ICON + '</button></li>').join('');
+            splitSettingsEl.innerHTML = SPLIT_SETTINGS.map(s => '<li class="split-row"><span class="split-row-text">' + escapeHtml(s.label) + '</span>'
+                + valButton('data-edit="' + s.key + '"', s.label, settingText(s)) + '<small>' + escapeHtml(s.help) + '</small></li>').join('');
         }
         splitSettingsEl.addEventListener('click', e => {
             const edit = e.target.closest('[data-edit]');
@@ -3756,7 +3693,7 @@
         function drawTxns() {
             const list = savedTxns();
             splitTxns.innerHTML = list.length ? list.map((t, i) => '<div class="llc-entry split-txn"><div class="split-txn-text"><b>' + escapeHtml(t.STREET) + '</b><span>' + escapeHtml(cityLine(t)) + '</span>'
-                + '<span>GCI ' + escapeHtml(usd(t.GCI)) + ' · Closed ' + escapeHtml(txnDate(t.DATE)) + '</span></div>'
+                + '<span>GCI ' + escapeHtml(usd(t.GCI)) + '</span><span>Closed ' + escapeHtml(txnDate(t.DATE)) + '</span></div>'
                 + '<button type="button" class="edit-btn" data-txn-edit="' + i + '" aria-label="Edit ' + escapeHtml(t.STREET) + '" title="Edit">' + PENCIL_ICON + '</button>'
                 + '<button type="button" class="edit-btn is-danger" data-txn-remove="' + i + '" aria-label="Remove ' + escapeHtml(t.STREET) + '" title="Remove">' + TRASH_ICON + '</button></div>').join('')
                 : '<p class="split-empty">No past transactions yet.</p>';
@@ -3823,9 +3760,8 @@
             document.getElementById('split-year-title').textContent = year + ' Performance';
             const p = yearProgress(splitRow, year);
             showSummary('split', p.brokerage === null ? 'Not set up yet' : 'Agent ' + pctOf(1 - p.brokerage) + '%, ' + (p.cap > 0 ? usd(p.split) + ' of the ' + usd(p.cap) + ' cap' : 'no cap'));
-            if (p.brokerage === null) { splitYearEl.innerHTML = '<li class="split-year-row"><span class="split-row-text"><small>Set the agent split to see this year’s numbers.</small></span></li>'; return; }
-            const row = (label, value, note) => '<li class="split-year-row"><div class="split-row-text"><span class="split-row-label">' + escapeHtml(label) + '</span>'
-                + (note ? '<small>' + escapeHtml(note) + '</small>' : '') + '</div><span class="split-row-value">' + escapeHtml(value) + '</span></li>';
+            if (p.brokerage === null) { splitYearEl.innerHTML = '<li><span class="k"><small>Set the agent split to see this year’s numbers.</small></span></li>'; return; }
+            const row = (label, value, note) => '<li><span class="k">' + escapeHtml(label) + (note ? '<small>' + escapeHtml(note) + '</small>' : '') + '</span><span class="v">' + escapeHtml(value) + '</span></li>';
             const salesText = p.sales + (p.sales === 1 ? ' sale' : ' sales') + ' this year, ' + usd(p.gci) + ' GCI';
             splitYearEl.innerHTML = row('Paid To The Brokerage', usd(p.split + p.fees),
                     usd(p.split) + ' brokerage split + ' + usd(p.fees) + ' in flat fees, from ' + salesText)
@@ -3859,7 +3795,7 @@
         // --- Income (the edit pop-up lives in /income-editor.js, shared with pages.html) ---
         const incomeValue = document.getElementById('income-value');
         const incomeBtn = document.getElementById('edit-income');
-        // The Income & Debt line shows whole dollars
+        // The Income & Debt line shows the income, in whole dollars
         const wholeMoney = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
         let incomeRow = {};
         let incomeEditor = null;
@@ -3867,18 +3803,7 @@
         function showIncome(row) {
             incomeRow = row || {};
             const monthly = monthlyIncome(incomeRow);
-            // Both calculated totals, one per line: income, then debts
-            if (monthly > 0) {
-                incomeValue.innerHTML = '<span class="sv-line"></span><span class="sv-line"></span>';
-                const [inc, debt] = incomeValue.querySelectorAll('.sv-line');
-                inc.textContent = wholeMoney.format(monthly) + ' / mo income';
-                debt.textContent = wholeMoney.format(monthlyDebts(incomeRow)) + ' / mo debt';
-            } else {
-                // (the warning icon by its name says it's missing)
-                incomeValue.textContent = 'Not added yet';
-            }
-            incomeValue.classList.toggle('is-empty', !(monthly > 0));
-            setLineButton(incomeBtn, monthly > 0, 'your income');
+            setLineButton(incomeBtn, monthly > 0 ? wholeMoney.format(monthly) + ' a month' : '', 'your income and debt');
         }
         incomeBtn.addEventListener('click', () => {
             if (!incomeEditor) return;
@@ -3913,8 +3838,8 @@
                 li.className = 'setting-row';
                 li.hidden = true;
                 li.dataset.myDetail = d.key;
-                li.innerHTML = '<span class="setting-label">' + escapeHtml(d.label) + '</span><span class="setting-value">Loading...</span>'
-                    + '<button type="button" class="edit-btn" aria-label="Edit ' + escapeHtml(d.what) + '" title="Edit" disabled>' + PENCIL_ICON + '</button>';
+                li.innerHTML = '<span class="setting-label">' + escapeHtml(d.label) + '</span>'
+                    + '<button type="button" class="val" aria-label="Edit ' + escapeHtml(d.what) + '" disabled><span class="setting-value">Loading...</span>' + PENCIL_ICON + '</button>';
                 li.querySelector('button').addEventListener('click', () => (d.kind === 'reo' ? openMyReo() : openDetail(d)));
                 after.after(li);
                 after = li;
@@ -3933,10 +3858,7 @@
                 li.hidden = (d.roles ? !d.roles.some(r => yes(r)) : li.dataset.buyer !== 'yes') || Boolean(d.when && !d.when(myValues));
                 const raw = myValues[d.col];
                 const text = d.kind === 'bool' ? (raw ? 'Yes' : 'No') : d.kind === 'reo' ? reoText(raw) : detailText(d.kind, raw);
-                const valueEl = li.querySelector('.setting-value');
-                valueEl.textContent = text || 'Not added yet';
-                valueEl.classList.toggle('is-empty', !text || text === 'None');
-                setLineButton(li.querySelector('button'), d.kind === 'bool' || Boolean(text && text !== 'None'), d.what);
+                setLineButton(li.querySelector('button'), text, d.what);
             });
             showBuyerSection();
         }

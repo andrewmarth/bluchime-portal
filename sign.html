@@ -37,9 +37,10 @@
         .consent-text { font-size: 0.95rem; margin: 10px 0 6px 0; color: var(--muted); }
         #consent:focus { outline: none; }
         .consent-text a { color: var(--accent-text); }
-        .done-card { text-align: center; }
-        .done-card svg { width: 58px; height: 58px; color: var(--accent-text); margin-bottom: 8px; }
-        .done-card p { margin: 6px 0 18px; color: var(--muted); }
+        .done-card { justify-items: center; text-align: center; }
+        .done-card svg { width: 58px; height: 58px; color: var(--accent-text); }
+        .done-card p { color: var(--muted); }
+        .done-card .btn { justify-self: stretch; }
         .done-card .btn.is-waiting { pointer-events: none; color: var(--muted); }
     </style>
 </head>
@@ -92,7 +93,7 @@
         </section>
 
         <section class="main-card reveal" id="your-agent-card">
-            <h2>Your Agent</h2>
+            <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><h2>Your Agent</h2></div>
             <div class="agent">
                 <img src="/images/andrew-marth.webp" alt="" width="84" height="84">
                 <div>

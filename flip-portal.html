@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <!-- A fullscreen map: pinching zooms the map, never the page -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Wholesale Properties | BluChime</title>
+    <title>Available Flips | BluChime</title>
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#224d84">
     <!-- Installable app: manifest, icons, iPhone home-screen settings and the service worker -->
@@ -43,7 +43,7 @@
         .panel-head h2 { font-size: 1.35rem; line-height: 1.15; }
         .panel-count { margin-top: 2px; font-size: 0.85rem; font-weight: 500; color: var(--muted); }
         .panel-close { display: none; }
-        .map-note { margin: 10px 20px 0 20px; padding: 10px 12px; border-radius: var(--r); background: var(--bg); font-size: 0.85rem; color: var(--muted); }
+        .map-note { margin: 10px 20px 0 20px; padding: 10px 12px; border-radius: var(--r); background: var(--tint); font-size: 0.85rem; color: var(--muted); }
         .map-note:empty { display: none; }
         /* The list scrolls, with the disclosure at its end */
         .prop-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; }
@@ -51,13 +51,13 @@
         .prop-scroll footer { padding: 16px 20px 20px 20px; }
         .prop-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 10px; border: none; border-bottom: 1px solid var(--line); border-radius: var(--r); background: none; color: var(--ink); font-family: inherit; text-align: left; cursor: pointer; transition: background-color 0.15s ease; }
         .prop-list li:last-child .prop-item { border-bottom: none; }
-        @media (hover: hover) { .prop-item:hover { background: var(--bg); } }
+        @media (hover: hover) { .prop-item:hover { background: var(--pale); } }
         .prop-item.is-active { background: var(--pale); box-shadow: inset 3px 0 0 var(--accent); }
         .prop-cover { position: relative; flex: 0 0 auto; width: 76px; height: 76px; border-radius: var(--r); overflow: hidden; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.5) 50%, transparent 70%) var(--pale); background-size: 250% 100%; animation: photoShine 1.3s linear infinite; }
         .prop-cover img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.25s ease; }
         .prop-cover.is-loaded { animation: none; }
         .prop-cover.is-loaded img { opacity: 1; }
-        .prop-cover.is-empty { display: flex; align-items: center; justify-content: center; animation: none; background: var(--bg); border: 1px dashed var(--line-strong); color: var(--accent-text); }
+        .prop-cover.is-empty { display: flex; align-items: center; justify-content: center; animation: none; background: var(--tint); border: 1px dashed var(--line-strong); color: var(--accent-text); }
         .prop-cover.is-empty img { display: none; }
         .prop-cover.is-empty svg { width: 26px; height: 26px; opacity: 0.45; }
         .prop-item-body { flex: 1 1 auto; min-width: 0; }
@@ -74,7 +74,7 @@
         .prop-item-meta { display: block; margin-top: 2px; font-size: 0.85rem; color: var(--muted); }
         .prop-empty { padding: 24px 12px; text-align: center; color: var(--muted); }
         /* Your Agent, under the list: always in view, only the list scrolls */
-        .panel-agent { flex: none; padding: 14px 20px calc(env(safe-area-inset-bottom, 0px) + 14px) 20px; border-top: 1px solid var(--line); background: var(--bg); }
+        .panel-agent { flex: none; padding: 14px 20px calc(env(safe-area-inset-bottom, 0px) + 14px) 20px; border-top: 1px solid var(--line); background: var(--tint); }
         .panel-agent .agent { gap: 14px; }
         .panel-agent .agent img { width: 56px; height: 56px; }
         .panel-agent .agent-label { font-size: 0.85rem; color: var(--muted); }
@@ -133,7 +133,7 @@
         .photo-slide.is-loaded::before { display: none; }
         .photo-slide.is-failed::before { animation: none; background: var(--pale); }
         .photo-slide.is-failed::after { content: 'Picture unavailable'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 500; opacity: 0.6; }
-        .photo-slide.is-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; flex-basis: 100%; border: 1px dashed var(--line-strong); background: var(--bg); color: var(--accent-text); font-weight: 500; text-align: center; scroll-snap-align: none; }
+        .photo-slide.is-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; flex-basis: 100%; border: 1px dashed var(--line-strong); background: var(--tint); color: var(--accent-text); font-weight: 500; text-align: center; scroll-snap-align: none; }
         .photo-slide.is-empty::before { display: none; }
         .photo-slide.is-empty svg { width: 34px; height: 34px; opacity: 0.55; }
         .photo-slide.is-empty span { font-size: 0.95rem; color: var(--muted); }
@@ -175,18 +175,21 @@
         @media (hover: hover) { .lb-close:hover, .lb-nav:hover { background: rgba(255, 255, 255, 0.26); } }
         @media (hover: none), (max-width: 600px) { .lb-nav { display: none; } }
         @media (prefers-reduced-motion: reduce) { .lb-slide.is-waiting::before { animation: none; } }
-        .prop-details { list-style: none; }
-        .sheet-admin { margin-top: 38px; }
-        .sheet-flip { width: 100%; margin-top: 16px; }
+        .prop-details { list-style: none; padding: 4px 16px; border-radius: var(--r-box); background: var(--tint); }
+        /* (on the white sheet, so it's a box in its own color) */
+        .sheet-admin { margin-top: var(--gap); padding: 16px; border-radius: var(--r-box); background: var(--tint); box-shadow: none; }
+        .sheet-flip { width: 100%; margin-top: var(--gap); }
         .send-list { list-style: none; }
         .send-list li { display: flex; justify-content: space-between; gap: 14px; padding: 10px 0; }
-        .send-list li + li { border-top: 1px solid var(--line); }
+        .send-list li + li { border-top: 1px solid var(--rule); }
+        .send-list li:first-child { padding-top: 0; }
+        .send-list li:last-child { padding-bottom: 0; }
         .send-who, .send-what { display: flex; flex-direction: column; min-width: 0; }
         .send-what { flex: 0 0 auto; align-items: flex-end; text-align: right; }
         .send-main { font-weight: 500; overflow-wrap: anywhere; }
         .send-sub { font-size: 0.85rem; overflow-wrap: anywhere; color: var(--muted); }
         .send-main.is-unknown { font-weight: normal; font-style: italic; color: var(--muted); }
-        .prop-details li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 2px; border-bottom: 1px solid var(--line); }
+        .prop-details li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
         .prop-details li:last-child { border-bottom: none; }
         .prop-details .k { font-weight: 500; flex: 0 0 auto; color: var(--muted); }
         .prop-details .v { font-weight: 500; text-align: right; overflow-wrap: anywhere; }
@@ -214,7 +217,7 @@
 
     <div class="flip-body">
         <div class="map-wrap">
-            <div id="map" aria-label="Map of wholesale properties"></div>
+            <div id="map" aria-label="Map of available flips"></div>
             <p class="map-message" id="map-message">Loading the map...</p>
             <button type="button" class="btn flip-menu-btn" id="menu-btn" aria-label="Show the property list" aria-expanded="false" aria-controls="prop-panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>List</button>
         </div>
@@ -222,7 +225,7 @@
         <aside class="prop-panel" id="prop-panel" aria-labelledby="panel-title">
             <div class="panel-head">
                 <div>
-                    <h2 id="panel-title">Wholesale Properties</h2>
+                    <h2 id="panel-title">Available Flips</h2>
                     <p class="panel-count" id="map-count"></p>
                 </div>
                 <button type="button" class="panel-close" id="panel-close" aria-label="Close the property list">
@@ -287,8 +290,7 @@
         <button type="button" class="btn sheet-flip" id="sheet-flip" hidden>Start A Flip</button>
         <!-- Agents only: every time this property was sent -->
         <div class="main-card agent-card sheet-admin" id="sheet-admin" hidden>
-            <h2>Sent By</h2>
-            <span class="card-tag">Agent</span>
+            <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><h2>Sent By</h2><span class="card-tag">Agent</span></div>
             <ul class="send-list" id="send-list"></ul>
         </div>
     </section>
@@ -644,7 +646,7 @@
                 .map(p => ({ p, when: dateOf(p.date) }))
                 .sort((a, b) => ((b.when ? b.when.getTime() : -Infinity) - (a.when ? a.when.getTime() : -Infinity)) || (b.p.row - a.p.row))
                 .map(x => x.p);
-            if (!listed.length) { listEl.innerHTML = '<li class="prop-empty">No wholesale properties right now.</li>'; return; }
+            if (!listed.length) { listEl.innerHTML = '<li class="prop-empty">No available flips right now.</li>'; return; }
             listEl.innerHTML = listed.map(p => {
                 const when = dateOf(p.date);
                 const meta = [known(p.bed) && known(p.bed) + ' bd', known(p.bath) && known(p.bath) + ' ba', known(p.sqft) && sqftText(p.sqft) + ' sqft', known(p.type)].filter(Boolean).join(' · ');
@@ -854,7 +856,7 @@
             if (placed.length === 1) { map.setCenter(bounds.getCenter()); map.setZoom(14); }
             else if (placed.length > 1) map.fitBounds(bounds, 48);
             messageEl.hidden = true;
-            if (!properties.length) showMessage('No wholesale properties right now. Check back soon.');
+            if (!properties.length) showMessage('No available flips right now. Check back soon.');
         }
 
         async function load(user) {

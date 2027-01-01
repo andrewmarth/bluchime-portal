@@ -12,7 +12,6 @@ const CSS = `
 .task-dialog .tf-progress-text { font-size: 0.82rem; font-weight: 600; color: var(--blue); }
 .task-dialog .tf-bar { height: 6px; margin-top: 8px; border-radius: 999px; background: var(--pale); overflow: hidden; }
 .task-dialog .tf-bar span { display: block; height: 100%; border-radius: inherit; background: var(--blue); transition: width 0.3s ease; }
-.task-dialog .tf-step { padding: 18px 0 10px 0; }
 .task-dialog .tf-step[hidden] { display: none; }
 .task-dialog .tf-step.is-entering { animation: tf-in 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
 @keyframes tf-in { from { opacity: 0; transform: translateX(14px); } }
@@ -36,8 +35,8 @@ const CSS = `
     border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--white); color: var(--ink);
     font-family: inherit; font-size: 1rem; font-weight: 600; cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
-.task-dialog .tf-choice small { display: block; font-size: 0.82rem; font-weight: normal; opacity: 0.75; }
-.task-dialog .tf-choice-icon { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 50%; background: var(--pale); color: var(--blue); }
+.task-dialog .tf-choice small { display: block; font-size: 0.86rem; font-weight: normal; }
+.task-dialog .tf-choice-icon { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 12px; background: var(--pale); color: var(--blue); }
 .task-dialog .tf-choice-icon svg { width: 20px; height: 20px; }
 .task-dialog .tf-choice[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: var(--white); }
 .task-dialog .tf-choice[aria-pressed="true"] .tf-choice-icon { background: var(--white); color: var(--blue); }
@@ -52,7 +51,7 @@ const CSS = `
 .task-dialog .tf-person-icon svg { width: 19px; height: 19px; }
 .task-dialog .tf-person-text { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.3; }
 .task-dialog .tf-person-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.task-dialog .tf-person-sub { font-size: 0.85rem; opacity: 0.7; }
+.task-dialog .tf-person-sub { font-size: 0.86rem; color: var(--muted); }
 .task-dialog .tf-check { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line-strong); display: inline-flex; align-items: center; justify-content: center; color: var(--white); }
 .task-dialog .tf-list.is-multi .tf-check { border-radius: 8px; }
 .task-dialog .tf-check svg { width: 15px; height: 15px; opacity: 0; }
@@ -62,7 +61,7 @@ const CSS = `
 @media (hover: hover) { .task-dialog .tf-person:hover, .task-dialog .tf-choice[aria-pressed="false"]:hover { border-color: var(--blue); } }
 .task-dialog .tf-choices.is-stacked { grid-template-columns: 1fr; }
 .task-dialog .tf-person-name.is-wrapping { white-space: normal; }
-.task-dialog .tf-empty { padding: 14px 4px; font-size: 0.95rem; opacity: 0.75; }
+.task-dialog .tf-empty { padding: 14px 0; font-size: 0.95rem; color: var(--muted); }
 /* Day: a calendar */
 .task-dialog .tf-cal { max-width: 360px; padding: 12px; background: var(--white); border: 1px solid var(--line-strong); border-radius: var(--r); }
 .task-dialog .tf-cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }

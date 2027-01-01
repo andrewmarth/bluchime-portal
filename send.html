@@ -28,11 +28,13 @@
 
     <style>
         /* --- Send for Signature --- */
-        .step-lead { margin-bottom: 16px; color: var(--muted); }
-        .pill-input { width: 100%; min-height: 50px; padding: 10px 20px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--white); font-family: inherit; font-size: 1rem; color: var(--ink); }
+        .step-lead { color: var(--muted); text-wrap: pretty; }
+        .pill-input { width: 100%; min-height: 52px; padding: 10px 16px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--white); font-family: inherit; font-size: 1rem; color: var(--ink); }
         .pill-input:focus { outline: none; background: var(--white); border-color: var(--focus); box-shadow: 0 0 0 3px var(--focus-soft); }
-        .field-label { display: block; margin: 0 0 8px 6px; font-weight: 500; font-size: 0.92rem; }
-        .field-label.is-spaced { margin-top: 16px; }
+        .field-label { display: block; margin-bottom: 6px; font-weight: 500; font-size: 0.92rem; }
+        /* (the card's own gap is already between them) */
+        .step-card > .field-label { margin-bottom: -8px; }
+        .step-card > .field-label.is-spaced { margin-top: 2px; }
         .address-grid { display: grid; grid-template-columns: 1fr 90px 120px; gap: 10px; margin-top: 10px; }
         @media (max-width: 600px) {
             .address-grid { grid-template-columns: 1fr 1fr; }
@@ -41,36 +43,38 @@
         /* PDFs: tiles like the role choices in Add New Client (an uploaded PDF is a filled tile) */
         .pdf-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
         .pdf-list:empty { display: none; }
-        .pdf-list:not(:empty) { margin-bottom: 10px; }
-        .pdf-tile { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r); color: var(--ink); font-weight: 500; position: relative; background: var(--white); }
+        .pdf-tile { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 10px 12px; border: none; border-radius: var(--r-box); color: var(--ink); font-weight: 500; position: relative; background: var(--tint); }
+        .pdf-tile .pdf-icon { background: var(--white); }
         label.pdf-tile { cursor: pointer; -webkit-tap-highlight-color: transparent; }
-        label.pdf-tile.is-drop { min-height: 84px; border: 1px dashed var(--line-strong); }
+        label.pdf-tile:is(.is-drop, #file-add) { border: 1.5px dashed var(--line-strong); background: none; }
+        label.pdf-tile:is(.is-drop, #file-add) .pdf-icon { background: var(--tint); }
+        label.pdf-tile.is-drop { min-height: 84px; }
         label.pdf-tile.is-over { border-color: var(--accent); background: var(--pale); }
         @media (hover: hover) { label.pdf-tile:hover { border-color: var(--accent); } }
-        .pdf-icon { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 50%; background: var(--circle); color: var(--on-circle); }
+        .pdf-icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 12px; background: var(--tint); color: var(--accent-text); }
         .pdf-icon svg { width: 21px; height: 21px; }
         .pdf-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
         .pdf-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .pdf-sub { font-size: 0.85rem; font-weight: normal; color: var(--muted); }
-        .pdf-remove { flex: 0 0 auto; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: none; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer; }
-        .pdf-remove:hover { background: var(--pale); }
+        .pdf-remove { flex: 0 0 auto; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: none; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer; }
+        .pdf-remove:hover { background: var(--white); }
         .pdf-remove svg { width: 16px; height: 16px; }
         /* Signers */
-        .signer-list { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+        .signer-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
         .signer-list:empty { display: none; }
-        .signer { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 10px 8px 16px; border-radius: var(--r); border: 1px solid var(--line); background: var(--white); }
+        .signer { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 8px 8px 16px; border-radius: var(--r-box); background: var(--tint); }
         .signer-dot { flex: 0 0 auto; width: 14px; height: 14px; border-radius: 50%; }
         .signer-name { flex: 1; min-width: 0; font-weight: 500; }
         .signer-sub { display: block; font-weight: normal; font-size: 0.85rem; color: var(--muted); }
         .signer-count { font-size: 0.85rem; white-space: nowrap; color: var(--muted); }
-        .signer-remove { flex: 0 0 auto; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: none; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer; }
-        .signer-remove:hover { background: var(--pale); }
+        .signer-remove { flex: 0 0 auto; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: none; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer; }
+        .signer-remove:hover { background: var(--white); }
         .signer-remove svg { width: 16px; height: 16px; }
         /* Placing fields */
-        .placer-bar { position: sticky; top: 0; z-index: 5; display: flex; flex-direction: column; gap: 10px; margin: 0 -8px 14px -8px; padding: 12px 8px; background: var(--white); border-bottom: 1px solid var(--line); }
+        .placer-bar { position: sticky; top: 0; z-index: 5; display: flex; flex-direction: column; gap: 10px; margin: 0 -8px; padding: 12px 8px; background: var(--white); border-bottom: 1px solid var(--line); }
         .bar-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-        .bar-label { font-size: 0.92rem; font-weight: 500; margin-right: 4px; color: var(--muted); }
-        .chip { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 6px 14px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--white); font-family: inherit; font-size: 0.92rem; font-weight: 500; color: var(--ink); cursor: pointer; }
+        .bar-label { font-size: 0.92rem; margin-right: 4px; color: var(--muted); }
+        .chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--white); font-family: inherit; font-size: 0.92rem; font-weight: 500; color: var(--ink); cursor: pointer; }
         .chip.is-on { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
         .chip .signer-dot { width: 11px; height: 11px; }
         .chip svg { width: 16px; height: 16px; }
@@ -83,14 +87,14 @@
         .pages:not(.is-multi) .doc-heading { display: none; }
         .send-row { display: flex; align-items: center; justify-content: flex-end; gap: 14px; flex-wrap: wrap; }
         /* Back / Next under each step */
-        .step-nav { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
+        .step-nav { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
         .step-nav .btn-back { margin-right: auto; }
         .step-nav .btn svg { width: 17px; height: 17px; }
         .step-message { flex: 1 1 100%; text-align: right; font-weight: 500; color: var(--red); }
         .step-message:empty { display: none; }
         /* Step 4's summary */
-        .review { list-style: none; }
-        .review li { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; padding: 12px 2px; border-bottom: 1px solid var(--line); }
+        .review { list-style: none; padding: 4px 16px; border-radius: var(--r-box); background: var(--tint); }
+        .review li { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
         .review li:last-child { border-bottom: none; }
         .review .k { flex: 0 0 auto; font-weight: 500; color: var(--muted); }
         .review .v { text-align: right; overflow-wrap: anywhere; }
@@ -103,11 +107,11 @@
         .stepper button.is-current { border-color: var(--blue); background: var(--blue); color: var(--white); }
         .stepper button.is-current .step-num { background: var(--white); color: var(--blue); }
         @media (hover: hover) { .stepper button:not(:disabled, .is-current):hover { border-color: var(--blue); } }
-        .done-card { text-align: center; }
-        .done-card svg { width: 58px; height: 58px; color: var(--accent-text); margin-bottom: 8px; }
+        .done-card { justify-items: center; text-align: center; }
+        .done-card > svg { width: 58px; height: 58px; color: var(--accent-text); }
         .no-access { text-align: center; padding: 40px 10px; font-weight: 500; }
         /* Category dropdown (same look as the client dropdowns on the home page) */
-        .picker-btn { width: 100%; min-height: 54px; display: flex; align-items: center; padding: 9px 46px 9px 22px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2317212e' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 18px center / 16px; font-family: inherit; font-size: 1rem; font-weight: 500; color: var(--ink); text-align: left; cursor: pointer; transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease; }
+        .picker-btn { width: 100%; min-height: 52px; display: flex; align-items: center; padding: 9px 46px 9px 16px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2317212e' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 18px center / 16px; font-family: inherit; font-size: 1rem; font-weight: 500; color: var(--ink); text-align: left; cursor: pointer; transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease; }
         .picker-btn .is-placeholder { font-weight: normal; color: var(--muted); }
         .picker-btn > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .picker-btn:focus-visible { outline: none; background-color: var(--white); border-color: var(--focus); box-shadow: 0 0 0 3px var(--focus-soft); }
@@ -132,7 +136,6 @@
             .stepper button { padding: 4px 6px; }
             .stepper button.is-current { padding-right: 16px; }
             .stepper button:not(.is-current) .step-name { display: none; }
-            .placer-bar { margin: 0 -4px 12px -4px; }
         }
     </style>
 </head>
@@ -163,8 +166,7 @@
         <p class="main-card no-access" id="no-access" hidden>You do not have access to this page.</p>
 
         <section class="main-card agent-card step-card reveal" id="doc-card">
-            <h2>Document</h2>
-            <span class="card-tag">Agent</span>
+            <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h9l4 4v16H6z"/><path d="M9 9h6"/><path d="M9 13h6"/><path d="M9 17h4"/></svg></span><h2>Document</h2><span class="card-tag">Agent</span></div>
             <p class="step-lead">Name it, file it, and add the PDFs to be signed.</p>
             <label class="field-label" for="doc-title">Title</label>
             <input class="pill-input" id="doc-title" type="text" maxlength="200" placeholder="e.g. Purchase Contract - 123 Main St" autocomplete="off">
@@ -202,8 +204,7 @@
         </section>
 
         <section class="main-card agent-card step-card reveal" id="signer-card" hidden>
-            <h2>Signers</h2>
-            <span class="card-tag">Agent</span>
+            <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4"/><path d="M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg></span><h2>Signers</h2><span class="card-tag">Agent</span></div>
             <p class="step-lead">Everyone who needs to sign. They'll find it in their Current Tasks and sign in the portal.</p>
             <span class="field-label" id="signer-picker-label">Add a Signer</span>
             <div id="signer-picker"></div>
@@ -216,8 +217,7 @@
         </section>
 
         <section class="main-card agent-card step-card reveal" id="place-card" hidden>
-            <h2>Place Fields</h2>
-            <span class="card-tag">Agent</span>
+            <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3"/><path d="M16 4h3a1 1 0 0 1 1 1v3"/><path d="M20 16v3a1 1 0 0 1-1 1h-3"/><path d="M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M9 12h6"/></svg></span><h2>Place Fields</h2><span class="card-tag">Agent</span></div>
             <p class="step-lead">Pick a signer and a field type, then click where it goes.</p>
             <div class="placer-bar" id="placer-bar">
                 <div class="bar-row" id="signer-chips"><span class="bar-label">Signer</span></div>
@@ -233,8 +233,7 @@
         </section>
 
         <section class="main-card agent-card step-card reveal" id="send-card" hidden>
-            <h2>Review &amp; Send</h2>
-            <span class="card-tag">Agent</span>
+            <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 10.5 13.5"/><path d="m21 3-6.5 18-4-7.5L3 9.5z"/></svg></span><h2>Review &amp; Send</h2><span class="card-tag">Agent</span></div>
             <p class="step-lead">Nothing is emailed. Each signer gets a Signature task and signs in the portal.</p>
             <ul class="review" id="review"></ul>
             <div class="step-nav">

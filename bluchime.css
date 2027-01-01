@@ -1,12 +1,15 @@
-/* BluChime's look, shared by every page: minimalist. White cards with a hairline border on a very light gray page, one color
-   (the brand's blue), Outfit, round buttons, no shadows except under what floats (pop-ups).
-   Rows are split by hairlines. Icons sit in a pale blue circle. Every card is outlined in its audience's color, and its buttons
-   and icons use it too: clients' blue, agents' yellow, lenders' green, admins' purple. */
+/* BluChime's look, shared by every page: a blue-gray page, white cards, and in them boxes in a pale tint of the card's color.
+   The brand's blue, Outfit, round buttons. Each card starts with its icon (in its audience's color), its name and, when it's
+   not for clients, a tag: clients' blue, agents' yellow, lenders' green, admins' purple.
+   Spacing, everywhere: 18px between cards, 20px inside a card, 14px between what's in it, 16px inside a box, 8px between rows
+   that open something. Only those gaps hold things apart: what's in a card or a box has no margins of its own. */
 :root {
     --blue: #224d84;
     --blue-dark: #193b67;
     --pale: #e8eef6;
-    --bg: #f6f8fa;
+    --bg: #cddaea;
+    --on-bg: #445163;
+    --panel: #f3f7fc;
     --white: #ffffff;
     --ink: #17212e;
     --muted: #5a6675;
@@ -21,17 +24,21 @@
     --note: #fdf6dd;
     --note-line: #e6cf83;
     --note-text: #6b5108;
-    /* a card's color (the rest of the page: the blue), what's written on it, its hover, its icons' circle, and words in it on white */
+    /* a card's color (the rest of the page: the blue), what's written on it, its hover, words in it on white, its boxes' pale
+       tint, and the line around what can be changed */
     --accent: var(--blue);
     --on-accent: var(--white);
     --accent-dark: var(--blue-dark);
-    --circle: var(--pale);
-    --on-circle: var(--blue);
     --accent-text: var(--blue);
+    --tint: #dde8f5;
+    --rule: #b9c9dc;
+    --edge: #224d84;
     --shade: rgba(23, 33, 46, 0.45);
     --lift: 0 16px 48px rgba(23, 33, 46, 0.18);
-    --r-card: 12px;
-    --r: 10px;
+    --r-card: 22px;
+    --r-box: 16px;
+    --r: 12px;
+    --gap: 14px;
     --page: 760px;
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
     /* a spring that settles (for what's small), and a gentler one (for what's big) */
@@ -77,61 +84,86 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--focus); outline
 .bar-btn:focus-visible { outline-color: var(--white); }
 
 /* The page's name, under the bar */
-.page-head { width: 100%; max-width: var(--page); margin: 0 auto; padding: 36px 20px 40px 20px; }
+.page-head { width: 100%; max-width: var(--page); margin: 0 auto; padding: 28px 20px 24px 20px; }
 .page-head h1 { font-size: clamp(1.75rem, 6vw, 2.25rem); letter-spacing: -0.01em; }
-.page-head p { margin-top: 6px; font-size: 1.05rem; color: var(--muted); }
+.page-head p { margin-top: 4px; font-size: 1.05rem; color: var(--on-bg); }
 
 /* --- Cards --- */
-main { flex: 1; display: flex; flex-direction: column; gap: 56px; width: 100%; max-width: var(--page); margin: 0 auto; padding: 0 20px 56px 20px; }
-.card-group { display: flex; flex-direction: column; gap: 36px; }
+main { flex: 1; display: flex; flex-direction: column; gap: 18px; width: 100%; max-width: var(--page); margin: 0 auto; padding: 0 20px 8px 20px; }
+.card-group { display: flex; flex-direction: column; gap: 18px; }
 .card-group:not(:has(> :not([hidden]))) { display: none; }
-.main-card { position: relative; padding: 36px 24px 24px 24px; border: 2px solid var(--accent); border-radius: var(--r-card); background: var(--white); }
-/* Its name is a pill in the card's color, sitting on the top of the outline */
-.main-card > h2, .sign-in .step > h1 {
-    position: absolute; top: -1px; left: 20px; transform: translateY(-50%); padding: 7px 18px; border-radius: 999px;
-    background: var(--accent); color: var(--on-accent); font-size: 1.1rem; font-weight: 500; white-space: nowrap;
-}
-/* Who sees it: agents', lenders' and admins' cards have their own color, and a tag saying so across from the name (dark words on
-   the yellow and the green, which are too light for white ones) */
-.agent-card { --accent: #f5d76e; --on-accent: var(--ink); --accent-dark: #efc83f; --accent-text: var(--ink); }
-.lender-card { --accent: #8ed1a5; --on-accent: var(--ink); --accent-dark: #6fc08b; --accent-text: var(--ink); }
-.admin-card { --accent: #6b3fa0; --on-accent: var(--white); --accent-dark: #532f7e; --accent-text: #6b3fa0; }
-:is(.agent-card, .lender-card, .admin-card) { --circle: var(--accent); --on-circle: var(--on-accent); }
-.card-tag { position: absolute; top: -1px; right: 20px; transform: translateY(-50%); padding: 2px 12px; border: 2px solid var(--accent); border-radius: 999px; background: var(--white); font-size: 0.8rem; font-weight: 500; }
-/* (narrow phones: a long title and the tag still fit on the one line) */
-@media (max-width: 420px) {
-    .main-card:has(> .card-tag) > h2 { padding-left: 12px; padding-right: 12px; font-size: 0.95rem; letter-spacing: -0.01em; }
-    .main-card > .card-tag { right: 12px; padding: 1px 9px; font-size: 0.75rem; }
-}
+.main-card { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--gap); padding: 20px; border-radius: var(--r-card); background: var(--white); box-shadow: 0 1px 2px rgba(18, 42, 74, 0.1), 0 10px 26px rgba(18, 42, 74, 0.1); }
+.card-top { display: flex; align-items: center; gap: 12px; min-height: 42px; }
+.card-top h2 { flex: 1; min-width: 0; font-size: 1.3rem; line-height: 1.15; text-wrap: balance; }
+.card-icon { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: var(--accent); color: var(--on-accent); }
+.card-icon svg { width: 20px; height: 20px; }
+/* Who sees it: agents', lenders' and admins' cards have their own color, and a tag saying so (dark words on the yellow and the
+   green, which are too light for white ones) */
+.card-tag { flex: none; padding: 3px 12px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 0.82rem; font-weight: 500; }
+.agent-card { --accent: #f5d76e; --on-accent: var(--ink); --accent-dark: #efc83f; --accent-text: var(--ink); --tint: #fbf2d2; --rule: #dccb91; --edge: #8a6a0a; }
+.lender-card { --accent: #8ed1a5; --on-accent: var(--ink); --accent-dark: #6fc08b; --accent-text: var(--ink); --tint: #e0f2e6; --rule: #b0d5bd; --edge: #2f7a4c; }
+.admin-card { --accent: #6b3fa0; --on-accent: var(--white); --accent-dark: #532f7e; --accent-text: #6b3fa0; --tint: #eee6f7; --rule: #cdbce2; --edge: #6b3fa0; }
+@media (max-width: 359px) { main { padding-inline: 12px; } .main-card { padding: 16px; } .card-top h2 { font-size: 1.15rem; } }
 
-/* --- Rows: an icon, a name and what it is, and where it goes --- */
-.page-links { list-style: none; }
-.page-links > li + li { border-top: 1px solid var(--line); }
+/* --- What's in a card: one big number, two side by side (always level, however long the words over them), and boxes --- */
+.big > span { display: block; color: var(--muted); }
+.big .num { display: block; color: var(--ink); font-size: clamp(2.3rem, 11.5vw, 3.3rem); font-weight: 600; line-height: 1.1; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
+.big p { margin-top: 4px; color: var(--muted); text-wrap: pretty; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tile { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; padding: 14px 16px; border-radius: var(--r-box); background: var(--tint); }
+.tile > span { font-size: 0.92rem; line-height: 1.3; }
+.tile .num { font-size: clamp(1.15rem, 6.4vw, 1.55rem); font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.box { padding: 16px; border-radius: var(--r-box); background: var(--tint); }
+.box > h3, .box-title { margin-bottom: 4px; font-size: 1rem; font-weight: 600; }
+/* (what only groups things in a card: the card's own gap, and nothing while it's empty) */
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
+.stack:not(:has(> :not([hidden]))) { display: none; }
+.sums { list-style: none; font-variant-numeric: tabular-nums; }
+.sums li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; line-height: 1.35; }
+.sums li:last-child { padding-bottom: 0; }
+.sums:first-child li:first-child { padding-top: 0; }
+.sums .k { min-width: 0; }
+.sums .k small { display: block; font-size: 0.86rem; color: var(--muted); }
+.sums .v { flex: none; font-weight: 500; white-space: nowrap; }
+.sums :is(.is-sub, .is-total) { margin-top: 5px; padding-top: 13px; border-top: 2px solid var(--rule); font-weight: 600; }
+.sums :is(.is-sub, .is-total) .v { font-weight: 600; }
+.sums .is-total .v { font-size: 1.18rem; }
+/* Done (a check) or still to come (a clock) */
+.dot { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border: 1.5px solid var(--line-strong); border-radius: 50%; color: var(--muted); }
+.dot svg { width: 15px; height: 15px; stroke-width: 2.6; }
+.dot.is-done { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.sums li > .dot + .k { flex: 1; }
+/* How much of it */
+.bar { height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 20%, var(--white)); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+
+/* --- Rows that open something: an icon, a name and what it is, and where it goes --- */
+.page-links { display: grid; gap: 8px; list-style: none; }
 .page-link {
-    display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; padding: 12px 0; border: none; background: none;
+    display: flex; align-items: center; gap: 14px; width: 100%; min-height: 68px; padding: 12px 14px; border: none; border-radius: var(--r-box); background: var(--tint);
     color: inherit; font-family: inherit; font-size: inherit; text-align: left; text-decoration: none; cursor: pointer;
 }
-.page-link-icon { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; background: var(--circle); color: var(--on-circle); }
+.page-link-icon { flex: none; display: flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 12px; background: var(--white); color: var(--accent-text); }
 .page-link-icon svg { width: 20px; height: 20px; }
-.page-link-text { flex: 1; min-width: 0; line-height: 1.35; }
-.page-link-street { font-size: 1.08rem; font-weight: 500; overflow-wrap: anywhere; transition: color 0.2s ease; }
+.page-link-text { flex: 1; min-width: 0; line-height: 1.35; text-wrap: pretty; }
+:is(.older-pages, .older-pages ~ .fold-toggle) { margin-top: 8px; }
+.page-link-street { font-size: 1.05rem; font-weight: 500; overflow-wrap: anywhere; transition: color 0.2s ease; }
 .page-link-sub { font-size: 0.92rem; color: var(--muted); }
 .page-link-arrow { flex: none; display: flex; color: var(--accent-text); }
 .page-link-arrow svg { width: 20px; height: 20px; transition: transform 0.2s ease; }
-.page-link-add { border-top: 1px solid var(--line); }
-.page-link-add .page-link-street { color: var(--accent-text); }
-/* (a last row's own room under it is part of the card's) */
-:is(.page-links, .page-link-add):last-child { margin-bottom: -12px; }
+* + .page-link-add { margin-top: 8px; }
+.main-card > .page-link-add { margin-top: 0; }
 @media (hover: hover) {
     .page-link:hover .page-link-street { color: var(--accent-text); }
     .page-link:hover .page-link-arrow svg { transform: translateX(3px); }
-    .page-link-add:hover .page-link-icon { background: var(--accent-dark); color: var(--on-accent); }
+    .page-link-add:hover .page-link-icon { background: var(--accent); color: var(--on-accent); }
 }
-/* The button that unfolds more */
+/* The button that unfolds more (its words as far from what's over them as from the card's edge) */
 .fold-toggle {
-    display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin-bottom: -12px;
-    border: none; border-top: 1px solid var(--line); background: none; color: var(--accent-text); font-family: inherit; font-size: 0.95rem; font-weight: 500; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin: -6px 0;
+    border: none; border-radius: 999px; background: none; color: var(--accent-text); font-family: inherit; font-size: 1rem; font-weight: 500; cursor: pointer;
 }
+.fold-toggle:last-child, .fold-toggle:not(:has(~ :not([hidden], [hidden] + .fine-note))) { margin-bottom: -12px; }
 .fold-toggle svg { width: 18px; height: 18px; transition: transform 0.25s ease; }
 .fold-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 
@@ -152,49 +184,73 @@ main { flex: 1; display: flex; flex-direction: column; gap: 56px; width: 100%; m
 }
 .btn:disabled { opacity: 0.55; cursor: default; }
 
-/* --- A card that starts closed: its name on the outline, then one line saying what's in it, with an arrow that opens it --- */
-.main-card:has(> .fold-btn) { padding-top: 18px; padding-bottom: 6px; }
+/* --- A card that starts closed: under its name, a row saying what's in it, with an arrow that opens it --- */
 .fold-btn {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px; padding: 8px 0;
-    border: none; background: none; color: var(--muted); font-family: inherit; font-size: 1rem; text-align: left; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 52px; padding: 10px 16px;
+    border: none; border-radius: var(--r-box); background: var(--tint); color: var(--ink); font-family: inherit; font-size: 1rem; line-height: 1.35; text-align: left; cursor: pointer;
 }
-.fold-btn svg { flex: none; width: 24px; height: 24px; color: var(--accent-text); transition: transform 0.25s ease; }
+.fold-btn svg { flex: none; width: 20px; height: 20px; color: var(--accent-text); transition: transform 0.25s ease; }
 .fold-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
-.card-fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.3s ease; }
-.card-fold.is-open { grid-template-rows: 1fr; }
-.card-fold > div { position: relative; min-height: 0; overflow: hidden; }
-.card-fold.is-open > div { padding-bottom: 18px; }
+/* (a flex column, so a closed fold takes back the gap over it) */
+.main-card:has(> .card-fold) { display: flex; flex-direction: column; }
+.card-fold { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 0fr; margin-top: calc(-1 * var(--gap)); transition: grid-template-rows 0.3s ease, margin-top 0.3s ease; }
+.card-fold.is-open { grid-template-rows: 1fr; margin-top: 0; }
+.card-fold > div { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--gap); min-height: 0; overflow: hidden; }
 @keyframes foldIn { from { opacity: 0; } }
 
-/* --- Settings: a row each, with a round button to change it; adding one more is a dashed button --- */
-.edit-btn {
-    flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0;
-    border: 1px solid var(--line-strong); border-radius: 50%; background: var(--white); color: var(--accent-text); cursor: pointer;
-    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+/* --- Settings: a row each. What can be changed looks like it: its value in a white field with a pencil (dashed while it's
+   empty; faded, with a lock, once it's locked in) --- */
+:is(.settings-section, .settings-grid, .setting-list) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; list-style: none; }
+:is(.settings-grid, .setting-list):not(:has(> :not([hidden], [style*="display: none"]))) { display: none; }
+/* (a box whose lines are all hidden) */
+.settings-section:has(> h3 + .settings-grid:last-child):not(:has(> .settings-grid > :not([hidden], [style*="display: none"]))) { display: none; }
+.settings-section { padding: 16px; border-radius: var(--r-box); background: var(--tint); }
+.settings-section > h3 { font-size: 1rem; font-weight: 600; }
+:is(.view-row, .setting-row, .cf-row, .split-row) { display: flex; align-items: center; gap: 12px; line-height: 1.35; }
+:is(.vk, .setting-label, .cf-label, .split-row-text) { flex: 1 1 0; min-width: min-content; }
+.vk small { display: block; font-size: 0.86rem; color: var(--muted); }
+.val {
+    flex: 0 1 auto; display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-height: 44px; min-width: min-content; max-width: 70%; padding: 6px 12px 6px 14px;
+    border: 1.5px solid var(--edge); border-radius: 12px; background: var(--white); color: var(--ink); font: 600 1rem/1.25 'Outfit', sans-serif; text-align: right; cursor: pointer;
+    transition: box-shadow 0.2s ease, background-color 0.2s ease;
 }
-.edit-btn svg { width: 17px; height: 17px; }
-.edit-btn:disabled { opacity: 0.4; cursor: default; }
-.edit-btn.is-start { width: auto; gap: 6px; padding: 0 14px 0 16px; border-color: var(--accent); border-radius: 999px; background: var(--accent); color: var(--on-accent); font-family: inherit; font-size: 0.92rem; font-weight: 500; }
-.edit-btn.is-lock { border-color: transparent; background: none; color: var(--muted); cursor: default; }
-@media (hover: hover) { .edit-btn:not(:disabled, .is-lock):hover { border-color: var(--accent); background: var(--accent); color: var(--on-accent); } }
+.val > span:not(.sr-only) { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: break-word; text-wrap: balance; }
+.val svg { flex: none; width: 16px; height: 16px; color: var(--edge); }
+.val:has(.is-empty) { border-style: dashed; color: var(--muted); font-weight: 400; }
+.val.is-locked { border-color: transparent; background: rgba(255, 255, 255, 0.5); }
+.val.is-locked svg { color: var(--muted); }
+.val:is(:disabled, [aria-disabled="true"]) { cursor: default; }
+.val:focus-visible { outline-color: var(--ink); }
+@media (hover: hover) { .val:not(:disabled, .is-locked):hover { box-shadow: 0 0 0 3px color-mix(in srgb, var(--edge) 18%, transparent); } }
+/* The round one, next to an amount; adding one more is a dashed button */
+.edit-btn:not(.val) {
+    flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0;
+    border: 1.5px solid var(--edge); border-radius: 12px; background: var(--white); color: var(--edge); cursor: pointer;
+    transition: box-shadow 0.2s ease;
+}
+.edit-btn:not(.val) svg { width: 16px; height: 16px; }
+.edit-btn:not(.val):disabled { opacity: 0.4; cursor: default; }
+@media (hover: hover) { .edit-btn:not(.val, :disabled):hover { box-shadow: 0 0 0 3px color-mix(in srgb, var(--edge) 18%, transparent); } }
 .slot-add {
     position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 24px;
-    border: 1px dashed var(--line-strong); border-radius: 999px; background: none; color: var(--accent-text); font-family: inherit; font-size: 0.95rem; font-weight: 500; cursor: pointer;
+    border: 1.5px dashed var(--line-strong); border-radius: 999px; background: none; color: var(--accent-text); font-family: inherit; font-size: 1rem; font-weight: 500; cursor: pointer;
 }
 .slot-add svg { flex: none; width: 17px; height: 17px; }
 .slot-add:disabled { opacity: 0.5; cursor: default; }
 @media (hover: hover) { .slot-add:not(:disabled):hover { border-color: var(--accent); background: var(--pale); } }
 
 /* --- Your Agent: the last of the clients' cards on every page. Call and Text are for phones --- */
-.agent { display: flex; align-items: center; gap: 18px; }
-.agent img { flex: none; width: 84px; height: 84px; border-radius: 50%; background: var(--pale); object-fit: cover; }
+.agent { display: flex; align-items: center; gap: 16px; }
+.agent img { flex: none; width: 72px; height: 72px; border-radius: 50%; background: var(--pale); object-fit: cover; }
 .agent-name { font-size: 1.15rem; font-weight: 600; }
 .agent-phone { color: var(--muted); }
-.agent-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+.agent-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 @media (min-width: 768px) { .agent-actions { display: none; } }
 
 /* --- Footer: the disclosures --- */
-footer { border-top: 1px solid var(--line); padding: 24px 20px calc(env(safe-area-inset-bottom, 0px) + 28px) 20px; font-size: 0.8rem; line-height: 1.55; color: var(--muted); }
+footer { padding: 24px 20px calc(env(safe-area-inset-bottom, 0px) + 28px) 20px; font-size: 0.8rem; line-height: 1.55; color: var(--on-bg); }
+/* (under the sky of the Sign In and Sign Up pages: on its own light strip) */
+main.sign-in ~ footer { border-top: 1px solid var(--line); background: #f6f8fa; color: var(--muted); }
 footer p { max-width: calc(var(--page) - 40px); margin: 0 auto; }
 
 /* --- Loading --- */
@@ -237,28 +293,32 @@ body:not(.is-checking) .page-loader { opacity: 0; visibility: hidden; pointer-ev
     .confirm-actions { flex-direction: column-reverse; }
 }
 /* A form's pop-up: its buttons stay in view at the bottom (the longer ones are income-editor.js's) */
-.edit-dialog:where(:not(.income-dialog)) { width: calc(100% - 40px); max-width: 480px; max-height: calc(100dvh - 40px); margin: auto; border: none; border-radius: 16px; background: var(--white); color: var(--ink); box-shadow: var(--lift); overflow-y: auto; overscroll-behavior: contain; }
+.edit-dialog:where(:not(.income-dialog)) { width: calc(100% - 40px); max-width: 480px; max-height: calc(100dvh - 40px); margin: auto; border: none; border-radius: var(--r-card); background: var(--white); color: var(--ink); box-shadow: var(--lift); overflow-y: auto; overscroll-behavior: contain; }
 .edit-dialog::backdrop { background: var(--shade); }
-.dialog-inner { padding: 28px 28px 24px 28px; }
-.dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
-.dialog-head h2 { font-size: 1.35rem; }
-.close-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -8px -10px 0 0; border: none; border-radius: 50%; background: none; color: var(--ink); cursor: pointer; }
-.close-btn svg { width: 20px; height: 20px; }
-@media (hover: hover) { .close-btn:hover { background: var(--pale); } }
+.dialog-inner { padding: 20px 28px; }
+.dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.dialog-head h2 { font-size: 1.4rem; line-height: 1.2; }
+.close-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: none; border-radius: 50%; background: var(--pale); color: var(--ink); cursor: pointer; }
+.close-btn svg { width: 18px; height: 18px; }
 .muted { margin-bottom: 18px; font-size: 0.95rem; color: var(--muted); }
+.main-card > .muted { margin-bottom: 0; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .field label, .field .field-label { display: block; margin: 0 0 6px 0; font-size: 0.92rem; font-weight: 500; }
 .field input, .field textarea { width: 100%; min-height: 52px; padding: 11px 16px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--white); font-family: inherit; font-size: 1.05rem; color: var(--ink); }
+/* (a checkbox with its words beside it, also in the long pop-ups, whose boxes fill the line) */
+.income-dialog .field label.check-line { display: flex; margin: 0; }
+.income-dialog .field label.check-line input { width: 22px; height: 22px; min-height: 22px; padding: 0; }
 .field textarea { min-height: 110px; line-height: 1.45; resize: vertical; }
 .field input:focus, .field textarea:focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 3px var(--focus-soft); }
 .field .is-invalid { border-color: var(--red); background-color: var(--red-pale); }
 .form-message { min-height: 1.4em; margin-top: 12px; font-size: 0.92rem; font-weight: 500; color: var(--red); }
 .form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
-.edit-dialog .dialog-inner > .form-actions { position: sticky; bottom: 0; z-index: 5; margin: 12px -28px -24px; padding: 14px 28px 24px; border-top: 1px solid var(--line); background: var(--white); }
+.edit-dialog .form-message:empty { min-height: 0; margin: 0; }
+.edit-dialog .dialog-inner > .form-actions { position: sticky; bottom: 0; z-index: 5; margin: 20px -28px -20px; padding: 16px 28px 20px; border-top: 1px solid var(--line); background: var(--white); }
 @media (max-width: 600px) {
-    .edit-dialog:where(:not(.income-dialog)) { width: 100%; max-width: none; max-height: 92dvh; margin: auto 0 0 0; border-radius: 16px 16px 0 0; box-shadow: none; }
-    .dialog-inner { padding: 24px 20px calc(env(safe-area-inset-bottom, 0px) + 20px) 20px; }
-    .edit-dialog .dialog-inner > .form-actions { margin: 12px -20px calc(-20px - env(safe-area-inset-bottom, 0px)); padding: 14px 20px calc(env(safe-area-inset-bottom, 0px) + 20px); }
+    .edit-dialog:where(:not(.income-dialog)) { width: 100%; max-width: none; max-height: 92dvh; margin: auto 0 0 0; border-radius: var(--r-card) var(--r-card) 0 0; box-shadow: none; }
+    .dialog-inner { padding: 16px 20px calc(env(safe-area-inset-bottom, 0px) + 20px); }
+    .edit-dialog .dialog-inner > .form-actions { margin: 20px -20px calc(-20px - env(safe-area-inset-bottom, 0px)); padding: 14px 20px calc(env(safe-area-inset-bottom, 0px) + 20px); }
     .form-grid { grid-template-columns: 1fr; }
     .form-actions { flex-direction: column-reverse; }
     .form-actions .btn { width: 100%; }
@@ -267,7 +327,8 @@ body:not(.is-checking) .page-loader { opacity: 0; visibility: hidden; pointer-ev
 :is(dialog, dialog *) { scrollbar-width: none; }
 :is(dialog, dialog *)::-webkit-scrollbar { display: none; }
 /* (one over another floats on phones too, in the middle of what the keyboard leaves) */
-dialog.income-dialog.float-dialog { width: calc(100% - 40px); max-width: 440px; margin: auto; border-radius: 16px; }
+dialog.income-dialog.float-dialog { width: calc(100% - 40px); max-width: 440px; margin: auto; border-radius: var(--r-card); }
+dialog.income-dialog.float-dialog .dialog-foot { padding-bottom: 20px; border-radius: 0 0 var(--r-card) var(--r-card); }
 @media (max-width: 600px) { dialog.income-dialog.float-dialog { bottom: var(--kb-lift, 0px); transition: bottom 0.3s cubic-bezier(0.2, 0, 0, 1), var(--move); } }
 
 /* --- The client menu and the New Client form (client-menu.js) --- */
@@ -283,10 +344,10 @@ dialog.income-dialog.float-dialog { width: calc(100% - 40px); max-width: 440px; 
 .client-saved:empty { display: none; }
 /* The client menu: a search box over the list */
 .client-menu.income-dialog .dialog-scroll { padding-top: 4px; padding-bottom: 16px; }
-.client-menu .cm-search { padding: 8px 28px 14px 28px; }
-@media (max-width: 600px) { .client-menu .cm-search { padding: 8px 20px 14px 20px; } }
+.client-menu .cm-search { padding: 0 28px 14px; }
+@media (max-width: 600px) { .client-menu .cm-search { padding: 0 20px 14px; } }
 .cm-empty { padding: 20px 0; text-align: center; color: var(--muted); }
-.cm-option { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; padding: 10px 4px; border: none; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.cm-option { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; padding: 10px 0; border: none; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .cm-option + .cm-option { border-top: 1px solid var(--line); }
 .cm-option svg { flex: none; width: 20px; height: 20px; color: var(--blue); }
 .cm-option > span { flex: 1; min-width: 0; line-height: 1.3; }
@@ -313,7 +374,8 @@ dialog.income-dialog.float-dialog { width: calc(100% - 40px); max-width: 440px; 
 /* --- Sign In and Sign Up: one card, a step at a time (the step's name is the card's) --- */
 main.sign-in { position: relative; justify-content: center; align-items: center; max-width: none; padding-top: 64px; padding-bottom: 130px; }
 .sign-in > .sky { position: absolute; inset: 0; }
-.sign-in .main-card { width: 100%; max-width: 460px; padding: 40px 28px 28px 28px; }
+.sign-in .main-card { display: block; width: 100%; max-width: 460px; padding: 28px; }
+.sign-in .step > h1 { margin-bottom: 8px; font-size: 1.6rem; }
 .sign-in .step { display: none; }
 .sign-in .step.is-active { display: block; animation: fadeIn 0.3s ease; }
 .sign-in .lead { margin-bottom: 22px; color: var(--muted); }
@@ -346,7 +408,7 @@ body:has(.has-sign) { position: fixed; inset: 0; min-height: 0; overflow: hidden
 body:has(.has-sign) > :is(.top-bar, footer) { flex: none; }
 main.sign-in.has-sign { justify-content: flex-start; min-height: 0; overflow: hidden; overflow: clip; padding: clamp(12px, 3.2dvh, 32px) 14px 10px 14px; }
 main.has-sign ~ footer { padding: 9px 16px calc(env(safe-area-inset-bottom, 0px) + 9px) 16px; line-height: 1.4; text-align: center; text-wrap: balance; }
-.yard-sign { --sun: #ffd873; --mound: #25466a; position: relative; z-index: 1; flex: 1; min-height: 0; display: flex; flex-direction: column; width: 100%; max-width: 420px; transition: translate 0.3s cubic-bezier(0.2, 0, 0, 1); }
+.yard-sign { --r: 10px; --sun: #ffd873; --mound: #25466a; position: relative; z-index: 1; flex: 1; min-height: 0; display: flex; flex-direction: column; width: 100%; max-width: 420px; transition: translate 0.3s cubic-bezier(0.2, 0, 0, 1); }
 #keyboard { position: fixed; bottom: 0; width: 0; height: env(keyboard-inset-height, 0px); visibility: hidden; } /* (as tall as the phone's keyboard, in Chrome) */
 .sky[data-kind="dawn"] ~ .yard-sign { --mound: #363558; }
 .sky[data-kind="sunset"] ~ .yard-sign { --mound: #251b39; }
@@ -366,7 +428,7 @@ main.has-sign ~ footer { padding: 9px 16px calc(env(safe-area-inset-bottom, 0px)
 .ys-face { position: relative; padding: clamp(14px, 3.2dvh, 28px) 20px clamp(10px, 2.3dvh, 20px) 20px; border-radius: 9px; overflow: hidden; background: var(--blue); color: var(--white); }
 .ys-face::before { content: ''; position: absolute; inset: 0; background: repeating-conic-gradient(from 0deg at 100% 0, rgba(255, 255, 255, 0.055) 0 7deg, transparent 7deg 14deg); }
 .yard-sign .step.is-active { position: relative; animation: none; }
-.yard-sign .step > h1 { position: static; transform: none; padding: 0; border: none; background: none; color: var(--white); font-size: min(clamp(2.6rem, 14.5vw, 3.7rem), 7.4dvh); font-weight: 700; line-height: 0.96; letter-spacing: -0.035em; white-space: normal; }
+.yard-sign .step > h1 { margin: 0; color: var(--white); font-size: min(clamp(2.6rem, 14.5vw, 3.7rem), 7.4dvh); font-weight: 700; line-height: 0.96; letter-spacing: -0.035em; white-space: normal; }
 .yard-sign #step-code > h1 { font-size: min(clamp(2.1rem, 11vw, 2.7rem), 5.6dvh); line-height: 1; }
 .yard-sign .lead { margin: clamp(6px, 1.4dvh, 12px) 0 0 0; line-height: 1.35; color: #d5e2f1; }
 .yard-sign .field-label { margin-top: clamp(8px, 2.3dvh, 24px); }
@@ -445,7 +507,7 @@ main.has-sign ~ footer { padding: 9px 16px calc(env(safe-area-inset-bottom, 0px)
 .sky-text h1 { max-width: calc(100% - 60px); font-size: clamp(1.75rem, 6vw, 2.25rem); letter-spacing: -0.01em; }
 .sky-text p { max-width: 300px; text-wrap: balance; margin-top: 6px; font-size: 1.05rem; }
 @media (min-width: 600px) { .sky-text p { max-width: none; } }
-.sky ~ main { padding-top: 44px; }
+.sky ~ main:not(.sign-in) { padding-top: 24px; }
 .sky-scene, .sky-scene > * { position: absolute; pointer-events: none; }
 .sky-scene { inset: 0; }
 .sky-land { left: 50%; bottom: -1px; margin-left: -2250px; }
@@ -479,8 +541,6 @@ main.has-sign ~ footer { padding: 9px 16px calc(env(safe-area-inset-bottom, 0px)
 /* A tap: rings going out from the finger */
 .ring { position: fixed; inset: auto; z-index: 200; width: 18px; height: 18px; margin: -9px 0 0 -9px; padding: 0; border: 2.5px solid; border-radius: 50%; background: none; opacity: 0; pointer-events: none; overflow: visible; animation: ring 0.75s cubic-bezier(0.1, 0.6, 0.3, 1); }
 @keyframes ring { from { opacity: 0.75; scale: 0.4; } to { opacity: 0; scale: 6; } }
-/* A card's outline, while it's drawn */
-.card-line { position: absolute; top: -2px; left: -2px; width: calc(100% + 4px); height: calc(100% + 4px); overflow: visible; pointer-events: none; }
 /* Pop-ups grow out of what was tapped (--from) and shrink back into it. (.photo-viewer has its own) */
 :where(dialog:not(.photo-viewer)) {
     position: fixed; inset-block: 0; z-index: 90; opacity: 0; scale: 0.3; transform-origin: var(--from, 50% 100%); transition: var(--move);

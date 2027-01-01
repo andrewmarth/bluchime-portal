@@ -27,32 +27,14 @@
     <link rel="stylesheet" href="/bluchime.css">
 
     <style>
-        /* --- Settings rows --- */
-        .setting-list { list-style: none; margin-bottom: -12px; }
-        .setting-row { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); }
-        /* (the line under the last row is on the list, so it stays put when a row is hidden) */
-        .setting-label { font-weight: 500; flex: 0 1 auto; }
-        .setting-value { flex: 1; min-width: 0; text-align: right; overflow-wrap: anywhere; }
-        .setting-value.is-empty { font-style: italic; color: var(--muted); }
-        /* --- Edit pop-up (centered card on desktop, slides up from the bottom on phones) --- */
-        @media (max-width: 600px) {
-            /* Phones: label on top, value(s) underneath, pencil on the right */
-            .setting-row { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; row-gap: 3px; padding: 14px 0; }
-            .setting-label { grid-column: 1; font-size: 0.95rem; }
-            .setting-value { grid-column: 1; text-align: left; color: var(--muted); }
-            .setting-row .edit-btn { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
-            /* The Start button already says nothing is on file, so skip the "Not added yet" text on phones */
-            .setting-value.is-empty { visibility: hidden; }
-        }
         /* --- Send for Signature --- */
-        .step-lead { margin-bottom: 16px; color: var(--muted); }
-        /* Change Terms: the name over its words, the pencil on the right (words run long, so never side by side) */
-        .term-list { margin-top: 14px; }
-        .term-list .setting-row { display: grid; grid-template-columns: 1fr auto; column-gap: 14px; row-gap: 4px; }
-        .term-list .setting-label, .term-list .setting-value { grid-column: 1; text-align: left; }
-        .term-list .setting-label small { font-weight: normal; margin-left: 8px; white-space: nowrap; color: var(--muted); }
-        .term-list .setting-value.is-empty { visibility: visible; }
-        .term-list .term-uses { display: block; margin-top: 4px; font-size: 0.85rem; color: var(--muted); }
+        .step-lead { color: var(--muted); text-wrap: pretty; }
+        /* Change Terms: its words, which run long, go across under its name; not written yet, beside it */
+        .term-list .setting-label small, .term-uses { display: block; font-size: 0.86rem; color: var(--muted); }
+        .term-list .setting-row.is-written { display: grid; gap: 6px; }
+        .term-list .is-written .val { justify-content: space-between; max-width: none; text-align: left; font-weight: 400; }
+        .term-list .is-written .val > span { text-wrap: pretty; }
+        .term-list .setting-row + .setting-row { padding-top: 10px; border-top: 1px solid var(--rule); }
         .ui-item.term-gas { margin-top: 14px; }
         .term-list .edit-btn { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
         .ui-type textarea { width: 100%; min-height: 120px; padding: 14px 18px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--white); font: inherit; line-height: 1.45; resize: vertical; }
@@ -60,44 +42,34 @@
         .ui-type textarea[aria-invalid="true"] { border-color: var(--red); background: var(--red-pale); }
         .ui-hint { margin: 8px 6px 0 6px; font-size: 0.85rem; color: var(--muted); }
         .ui-hint.is-bad { color: var(--accent-text); font-weight: 500; }
-        /* The Type row: the type on the left, its pencil on the right, what it means underneath */
-        .type-list { margin: 0 0 18px; }
-        .type-list .setting-row:first-child { border-top: none; padding-top: 0; }
-        .type-list .setting-row { display: grid; grid-template-columns: 1fr auto; column-gap: 14px; row-gap: 4px; }
-        .type-list .setting-label { grid-column: 1; grid-row: 1; }
-        .type-list .setting-value { grid-column: 1; grid-row: 2; text-align: left; }
-        .type-list .setting-value.is-empty { visibility: visible; }
-        .type-list .edit-btn { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
-        .type-note { grid-column: 1 / -1; font-size: 0.9rem; color: var(--muted); }
+        .type-note { margin-top: -4px; font-size: 0.86rem; color: var(--muted); }
         .type-note:empty { display: none; }
         /* The list, a section per Type (Uncategorized last, only when a template has none) */
-        .tpl-section { margin: 22px 4px 10px; font-size: 0.92rem; font-weight: 500; color: var(--muted); }
-        .tpl-section:first-child { margin-top: 6px; }
-        .tpl-none { margin: 0 4px 10px; font-style: italic; color: var(--muted); }
-        .pdf-tile .edit-btn + .edit-btn { margin-left: 2px; }
-        .field-label { display: block; margin: 0 0 8px 6px; font-weight: 500; font-size: 0.92rem; }
-        .field-label.is-spaced { margin-top: 16px; }
+        #template-list { display: grid; gap: 10px; }
+        .settings-section.is-none { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .tpl-none { color: var(--muted); }
+        .field-label { display: block; margin-bottom: 6px; font-weight: 500; font-size: 0.92rem; }
+        /* (the card's own gap is already between them) */
+        .step-card > .field-label { margin-bottom: -8px; }
+        .step-card > .field-label.is-spaced { margin-top: 2px; }
         /* PDFs: tiles like the role choices in Add New Client (an uploaded PDF is a filled tile) */
         .pdf-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
         .pdf-list:empty { display: none; }
-        .pdf-list:not(:empty) { margin-bottom: 10px; }
-        .pdf-tile { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r); color: var(--ink); font-weight: 500; position: relative; background: var(--white); }
+        .pdf-tile { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 8px 10px; border: none; border-radius: 12px; color: var(--ink); font-weight: 500; position: relative; background: var(--white); }
         label.pdf-tile { cursor: pointer; -webkit-tap-highlight-color: transparent; }
-        label.pdf-tile.is-drop { min-height: 84px; border: 1px dashed var(--line-strong); }
+        label.pdf-tile.is-drop { min-height: 84px; border: 1.5px dashed var(--line-strong); border-radius: var(--r-box); }
         label.pdf-tile.is-over { border-color: var(--accent); background: var(--pale); }
         @media (hover: hover) { label.pdf-tile:hover { border-color: var(--accent); } }
-        .pdf-icon { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 50%; background: var(--circle); color: var(--on-circle); }
+        .pdf-icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 12px; background: var(--tint); color: var(--accent-text); }
         .pdf-icon svg { width: 21px; height: 21px; }
         .pdf-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
         .pdf-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .pdf-sub { font-size: 0.85rem; font-weight: normal; color: var(--muted); }
         /* Placing fields */
-        .placer-bar { position: sticky; top: 0; z-index: 5; display: flex; flex-direction: column; gap: 10px; margin: 0 -8px 14px -8px; padding: 12px 8px; background: var(--white); border-bottom: 1px solid var(--line); }
+        .placer-bar { position: sticky; top: 0; z-index: 5; display: flex; flex-direction: column; gap: 10px; margin: 0 -8px; padding: 12px 8px; background: var(--white); border-bottom: 1px solid var(--line); }
         .bar-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-        #side-chips { margin-bottom: 16px; }
-        #version-chips { margin: -4px 0 16px; }
-        .bar-label { font-size: 0.92rem; font-weight: 500; margin-right: 4px; color: var(--muted); }
-        .chip { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 6px 14px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--white); font-family: inherit; font-size: 0.92rem; font-weight: 500; color: var(--ink); cursor: pointer; }
+        .bar-label { font-size: 0.92rem; margin-right: 4px; color: var(--muted); }
+        .chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--white); font-family: inherit; font-size: 0.92rem; font-weight: 500; color: var(--ink); cursor: pointer; }
         .chip.is-on { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
         .chip .signer-dot { width: 11px; height: 11px; }
         .chip svg { width: 16px; height: 16px; }
@@ -105,14 +77,13 @@
         .pages { display: flex; flex-direction: column; align-items: center; gap: 30px; }
         .doc-pages { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 18px; }
         /* Back / Next under each step */
-        .step-nav { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
+        .step-nav { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
         .step-nav .btn-back { margin-right: auto; }
         .step-nav .btn svg { width: 17px; height: 17px; }
         .step-message { flex: 1 1 100%; text-align: right; font-weight: 500; color: var(--red); }
         .step-message:empty { display: none; }
         @media (max-width: 600px) {
             .step-message { text-align: left; }
-            .placer-bar { margin: 0 -4px 12px -4px; }
         }
                 .no-access { text-align: center; padding: 40px 10px; font-weight: 500; }
         .signer-dot { flex: 0 0 auto; width: 14px; height: 14px; border-radius: 50%; }
@@ -159,7 +130,7 @@
         .field-menu .fm-cond-row { margin-top: 8px; }
         h2[tabindex="-1"]:focus { outline: none; }
         .cond-msg { margin: 0; padding: 10px 22px 0 22px; font-weight: 500; color: var(--red); }
-        #list-message { margin-top: 12px; text-align: left; }
+        #list-message { text-align: left; }
     </style>
 </head>
 <body class="is-checking">
@@ -189,8 +160,7 @@
 
         <!-- The templates: tap one to place its boxes -->
         <section class="main-card admin-card step-card reveal" id="list-card">
-            <h2 id="list-title" tabindex="-1">Templates</h2>
-            <span class="card-tag">Admin</span>
+            <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h9l4 4v16H6z"/><path d="M9 9h6"/><path d="M9 13h6"/><path d="M9 17h4"/></svg></span><h2 id="list-title" tabindex="-1">Templates</h2><span class="card-tag">Admin</span></div>
             <p class="step-lead">Each contract's PDF and the boxes a Buyer, Seller or Flip page fills in and sends for signing. Tap one to place its boxes.</p>
             <div id="template-list"></div>
             <label class="pdf-tile is-drop" id="file-drop" for="template-file">
@@ -203,15 +173,15 @@
 
         <!-- One template's boxes, placed like the send page's fields -->
         <section class="main-card admin-card step-card" id="editor-card" hidden>
-            <h2 id="editor-title" tabindex="-1"></h2>
-            <span class="card-tag">Admin</span>
+            <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3"/><path d="M16 4h3a1 1 0 0 1 1 1v3"/><path d="M20 16v3a1 1 0 0 1-1 1h-3"/><path d="M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M9 12h6"/></svg></span><h2 id="editor-title" tabindex="-1"></h2><span class="card-tag">Admin</span></div>
             <!-- Its Type (one of TYPES), saved at once: the purchase contract and the listing agreement are what Generate makes on a
                  purchase (a Buyer Breakdown, a Flip's purchase) and on a listing (a Seller Net, a Flip's sale), one template each -->
-            <ul class="setting-list type-list"><li class="setting-row"><span class="setting-label">Type</span><span class="setting-value" id="type-value"></span>
-                <button type="button" class="edit-btn" id="type-edit" aria-label="Change Type"></button><span class="type-note" id="type-note"></span></li>
+            <ul class="settings-section"><li class="setting-row"><span class="setting-label">Type</span>
+                <button type="button" class="val" id="type-edit"><span class="sr-only">Change Type: </span><span class="setting-value" id="type-value"></span></button></li>
+                <li class="type-note" id="type-note"></li>
                 <!-- Its Layouts: the box sets it has (the Boxes For buttons) and the pages that offer it; one with boxes stays checked -->
-                <li class="setting-row"><span class="setting-label">Layouts</span><span class="setting-value" id="layout-value"></span>
-                <button type="button" class="edit-btn" id="layout-edit" aria-label="Change Layouts"></button></li></ul>
+                <li class="setting-row"><span class="setting-label">Layouts</span>
+                <button type="button" class="val" id="layout-edit"><span class="sr-only">Change Layouts: </span><span class="setting-value" id="layout-value"></span></button></li></ul>
             <!-- Each Layout has its own boxes on this PDF -->
             <div class="bar-row" id="side-chips" role="radiogroup" aria-label="Boxes for"></div>
             <!-- A Received layout's Versions: the other side may sign any of the lines, so each Version has our boxes on the others -->
@@ -233,11 +203,10 @@
         <!-- Change Terms: after a contract is Executed, a value it used that changes goes into the next addendum's Additional
              Terms in these words (Buyer pages and a Flip's purchase use the Buyer side's, Seller Nets and a Flip's sale the Seller's) -->
         <section class="main-card admin-card step-card reveal" id="terms-card" hidden>
-            <h2>Change Terms</h2>
-            <span class="card-tag">Admin</span>
+            <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span><h2>Change Terms</h2><span class="card-tag">Admin</span></div>
             <p class="step-lead">After a contract is Executed, its settings lock. A change made from the Contracts card goes into the next addendum's Additional Terms in these words. Write [New Value] where the new value goes. A change with no words here can't be made.</p>
             <div class="bar-row" id="terms-sides" role="radiogroup" aria-label="Terms for"></div>
-            <ul class="setting-list term-list" id="term-list"></ul>
+            <ul class="settings-section term-list" id="term-list"></ul>
             <p class="step-message" id="terms-message" role="alert"></p>
         </section>
     </main>
@@ -402,7 +371,7 @@
             const sections = TYPES.concat(templates.some(t => !t.type) ? [{ key: '', label: 'Uncategorized' }] : []);
             $('#template-list').innerHTML = sections.map(x => {
                 const mine = templates.filter(t => (t.type || '') === x.key);
-                return '<h3 class="tpl-section">' + escapeHtml(x.label) + '</h3>' + (mine.length ? '<ul class="pdf-list">' + mine.map(tile).join('') + '</ul>' : '<p class="tpl-none">None yet.</p>');
+                return '<div class="settings-section' + (mine.length ? '' : ' is-none') + '"><h3>' + escapeHtml(x.label) + '</h3>' + (mine.length ? '<ul class="pdf-list">' + mine.map(tile).join('') + '</ul>' : '<p class="tpl-none">None yet</p>') + '</div>';
             }).join('');
         }
         $('#template-list').addEventListener('click', async e => {
@@ -896,7 +865,7 @@
             $('#type-value').classList.toggle('is-empty', !x);
             $('#type-note').textContent = x ? x.note : '';
         }
-        $('#type-edit').innerHTML = PEN_ICON;
+        $('#type-edit').insertAdjacentHTML('beforeend', PEN_ICON);
         $('#type-edit').addEventListener('click', e => openChoices({
             title: 'Type',
             from: e.currentTarget,
@@ -925,10 +894,10 @@
         // Its Layouts, ticked on and off in a menu, each saved at once (a layout with boxes, or unsaved boxes, can't come off)
         function showLayouts() {
             const names = Object.entries(sides).filter(([k]) => layoutsOf().includes(k)).map(([, x]) => x.label);
-            $('#layout-value').textContent = names.join(', ') || 'None checked';
+            $('#layout-value').textContent = names.length > 1 ? names.length + ' Layouts' : names[0] || 'None checked';
             $('#layout-value').classList.toggle('is-empty', !names.length);
         }
-        $('#layout-edit').innerHTML = PEN_ICON;
+        $('#layout-edit').insertAdjacentHTML('beforeend', PEN_ICON);
         let layoutNote = '', layoutSaves = 0;
         // The open template's Layouts → its row and Boxes For buttons (the set being edited came off: the first one left)
         function useLayouts(list) {
@@ -1108,9 +1077,9 @@
             const { keys, words, addenda = {} } = changeTerms[termSide];
             const isUsed = k => used.has(k.key.split('=')[0]);
             const list = keys.filter(isUsed).concat(keys.filter(k => !isUsed(k)));
-            $('#term-list').innerHTML = list.map(k => '<li class="setting-row"><span class="setting-label">' + escapeHtml(k.label)
-                + (isUsed(k) ? '<small>Used in a template</small>' : '') + '</span><span class="setting-value' + (words[k.key] ? '' : ' is-empty') + '">'
-                + escapeHtml(words[k.key] || 'Not written') + (gasText(addenda[k.key]) ? '<small class="term-uses">Uses: ' + escapeHtml(gasText(addenda[k.key])) + '</small>' : '') + '</span><button type="button" class="edit-btn" data-term="' + escapeHtml(k.key) + '" aria-label="Edit ' + escapeHtml(k.label) + '">' + PEN_ICON + '</button></li>').join('');
+            $('#term-list').innerHTML = list.map(k => '<li class="setting-row' + (words[k.key] ? ' is-written' : '') + '"><span class="setting-label">' + escapeHtml(k.label)
+                + (isUsed(k) ? '<small>Used in a template</small>' : '') + '</span><button type="button" class="val" data-term="' + escapeHtml(k.key) + '"><span class="sr-only">Edit ' + escapeHtml(k.label) + ': </span><span' + (words[k.key] ? '' : ' class="is-empty"') + '>'
+                + escapeHtml(words[k.key] || 'Not written') + '</span>' + PEN_ICON + '</button>' + (gasText(addenda[k.key]) ? '<small class="term-uses">Uses: ' + escapeHtml(gasText(addenda[k.key])) + '</small>' : '') + '</li>').join('');
         }
         $('#terms-sides').addEventListener('click', e => {
             const b = e.target.closest('[data-term-side]');
