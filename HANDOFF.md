@@ -70,6 +70,7 @@ Signing works from only one address at a time, so nobody can sign between steps 
 
 - **2026-12-31, motion, sky and the logo-only bar:** pages `20a635d`, `portal-api-00167-rz5`, BluChimeSign `documenso-00043-dol` (image `marthsign:v2.21.1-bluchime2`, only its bar changed), bluchime-website `71b0b6a`, andrew-marth-portal `aed3ae4`. To go back, move all of it together (the signing screen's bar and `sign.html` talk to each other): `portal-api-00166-8mt`, `documenso-00025-5kw` with the `marthsign` tag, and revert those commits.
 - **2026-12-31, the yard sign on the Sign In page:** `c69b590`, then `95d342b` (fits one screen, short disclosure) and `8ecf1fb` (locked, never scrolls; the sign rises over the keyboard), only `login.html` and `bluchime.css`. To go back, revert those commits. The Sign Up page still has the old card.
+- **2027-01-01, the new cards ("Big Answers"):** `3808b0c`, pages only, the API didn't change. White cards on blue-gray with an icon, the title inside and one big number; the shared classes are in `bluchime.css` (`.main-card`, `.card-top`, `.big`, `.box`, `.val`), so use them for any new card or pop-up to keep the spacing even. New names on Home: Homebuying Journey, Homeselling Journey, Fixin & Flippin, Available Flips. To go back, revert that commit.
 
 ## Before a second agent joins
 
